@@ -254,7 +254,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .summary .cardlimit input{color:var(--ink)}
 .saldo{padding:26px 28px}
 .saldo-num{font-size:clamp(2.5rem,9vw,4.1rem)}
-.eyebrow::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:#fff;vertical-align:1px;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
+.summary .eyebrow::before{content:"";display:inline-block;width:8px;height:8px;margin-right:9px;border-radius:50%;background:#fff;vertical-align:1px;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
 .figs{border:0;padding:14px;gap:10px}
 .fig{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px 18px;transition:transform .25s,box-shadow .25s}
 .fig:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.07)}
@@ -316,6 +316,28 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
 .pace-total b{font:700 17px var(--font-num)}
 #goalPace .note,#invAlloc .note{margin-top:10px}
 .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding-top:8px;font-size:13px;color:var(--muted)}
+.plan-pill{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px;transition:color .2s,border-color .2s,transform .15s}
+.plan-pill:hover{color:var(--ink);border-color:var(--accent)}
+.plan-pill:active{transform:scale(.96)}
+.plan-pill.pro{border:0;color:#fff;background:linear-gradient(135deg,#5B7BFF,#7A4DE0)}
+.pro-tag{display:inline-block;margin-left:4px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#5B7BFF,#7A4DE0);vertical-align:1px}
+.quota{font-size:12px;color:var(--muted)}
+.modal{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:rgba(8,11,28,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fadeIn .25s ease backwards}
+.modal-card{position:relative;width:100%;max-width:480px;max-height:100%;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px 22px 20px;display:flex;flex-direction:column;gap:12px;box-shadow:0 30px 70px -20px rgba(0,0,0,.45);animation:popIn .35s cubic-bezier(.2,.8,.2,1) backwards}
+.modal-card>*{flex-shrink:0}
+.modal-x{position:absolute;top:12px;right:12px;width:36px;height:36px}
+.modal h2{font:700 22px/1.25 var(--font-display);padding-right:40px;text-wrap:balance}
+.plan-reason{padding:10px 12px;border-radius:12px;background:var(--warn-bg);color:var(--warn);font-size:14px;font-weight:500}
+.plan-table{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.plan-row{display:grid;grid-template-columns:minmax(0,1fr) 5.2rem 5.2rem;gap:8px;padding:10px 12px;font-size:14px;align-items:center}
+.plan-row+.plan-row{border-top:1px solid var(--line)}
+.plan-row span:nth-child(n+2){text-align:center}
+.plan-row span:nth-child(3){font-weight:700;color:var(--accent)}
+.plan-head{background:var(--surface-2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.plan-soon{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted)}
+.plan-soon b{color:var(--ink);font-weight:600}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
@@ -323,6 +345,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
   <header class="top">
     <h1 class="brand">Caixa mensal</h1>
     <div class="top-right">
+      <button class="plan-pill" id="planBtn" type="button" aria-haspopup="dialog">Plano gratuito</button>
       <div class="sync busy" id="sync" role="status"><i></i><span id="syncText">Conectando…</span></div>
       <nav class="monthnav" aria-label="Escolher mês">
         <button class="iconbtn" id="prev" type="button" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -448,7 +471,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
         </form>
       </section>
       <section class="panel" aria-labelledby="goalListTitle">
-        <div class="panel-head"><h2 id="goalListTitle">Minhas metas</h2></div>
+        <div class="panel-head"><h2 id="goalListTitle">Minhas metas</h2><span class="quota" id="goalQuota"></span></div>
         <div id="goalList"></div>
       </section>
     </div>
@@ -480,7 +503,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
         </form>
       </section>
       <section class="panel" aria-labelledby="invListTitle">
-        <div class="panel-head"><h2 id="invListTitle">Minha carteira</h2></div>
+        <div class="panel-head"><h2 id="invListTitle">Minha carteira</h2><span class="quota" id="invQuota"></span></div>
         <div id="invList"></div>
       </section>
     </div>
@@ -496,9 +519,35 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
   <footer class="foot" id="backupBox" hidden>
     <span>Seus dados ficam neste aparelho.</span>
     <button class="link" id="bkExport" type="button">Exportar backup</button>
+    <button class="link" id="bkCsv" type="button">Exportar para Excel <span class="pro-tag">Pro</span></button>
     <button class="link" id="bkImport" type="button">Restaurar backup</button>
     <input type="file" id="bkFile" accept="application/json,.json" hidden aria-label="Arquivo de backup">
   </footer>
+</div>
+<div class="modal" id="planModal" role="dialog" aria-modal="true" aria-labelledby="planTitle" hidden>
+  <div class="modal-card">
+    <button class="iconbtn modal-x" id="planClose" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="eyebrow">Caixa Pro</div>
+    <h2 id="planTitle">Planos do Caixa mensal</h2>
+    <p class="plan-reason" id="planReason" hidden></p>
+    <div class="plan-table" role="table" aria-label="Comparação entre o plano gratuito e o Pro">
+      <div class="plan-row plan-head" role="row"><span role="columnheader">Recurso</span><span role="columnheader">Grátis</span><span role="columnheader">Pro</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Lançamentos, débito e crédito</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Orçamento por categoria e gráficos</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Metas</span><span role="cell">Até 2</span><span role="cell">Ilimitadas</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Investimentos</span><span role="cell">Até 3</span><span role="cell">Ilimitados</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Histórico de meses</span><span role="cell">6 meses</span><span role="cell">Completo</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Categorias personalizadas</span><span role="cell">Até 3</span><span role="cell">Ilimitadas</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Backup do app</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
+      <div class="plan-row" role="row"><span role="rowheader">Exportar para Excel</span><span role="cell">Não</span><span role="cell">Sim</span></div>
+    </div>
+    <div class="plan-soon"><b>Em breve no Pro</b><span>Sincronização entre aparelhos, importação de extrato do banco, lembretes de vencimento e plano família.</span></div>
+    <div class="actions">
+      <button class="btn primary" id="planBuy" type="button" disabled>Assinar Pro (em breve)</button>
+      <button class="btn" id="planToggle" type="button">Ativar Pro (modo de teste)</button>
+    </div>
+    <p class="note" id="planNote">A cobrança ainda não está ativa. O modo de teste serve para você experimentar o Pro neste aparelho, sem pagar.</p>
+  </div>
 </div>
 <div id="toast" role="status" hidden></div>
 
@@ -586,7 +635,7 @@ const EXP_CATS=['Moradia','Mercado','Contas da casa','Transporte','Saúde','Educ
 const INC_CATS=['Salário','Freelance','Rendimentos','Outras receitas'];
 const KEY='caixa-mensal-v1';
 
-const state={month:todayStr().slice(0,7),tx:new Map(),settings:{budgets:[],cats:null,exBudgets:false,cardLimit:0,goals:[],invs:[]},
+const state={month:todayStr().slice(0,7),tx:new Map(),settings:{budgets:[],cats:null,exBudgets:false,cardLimit:0,goals:[],invs:[],plan:'free'},
   filter:'all',cat:'',tab:'all',editing:null,loaded:false,backend:null,forcedLocal:false,pending:0};
 const expCats=()=>state.settings.cats||EXP_CATS;
 const payOf=t=>t.type==='inc'?null:(t.pay==='cred'?'cred':'deb');
@@ -834,7 +883,7 @@ async function submitForm(e){
         }
       });
       const ym=v.date.slice(0,7);
-      if(ym!==state.month){state.month=ym;renderAll();}
+      if(ym!==state.month&&monthAllowed(ym)){state.month=ym;renderAll();}
       const want=v.type==='inc'?'all':v.pay;
       if(state.tab!=='all'&&state.tab!==want)setTab(want);
       toast(n>1?n+' lançamentos criados.':'Lançamento adicionado em '+monthLong(ym)+'.');
@@ -972,18 +1021,19 @@ function setLimit(cat,cents){
   renderBudgetSafe();
   run(()=>state.backend.saveSettings(serialSettings())).catch(()=>{});
 }
-function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;return o;}
+function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;if(s.plan==='pro')o.plan='pro';return o;}
 function addCategory(e){
   e.preventDefault();
   const inp=$('#newCat');const name=inp.value.trim();
   if(name.length<2){toast('Dê um nome com pelo menos 2 letras.',true);return;}
   const cur=expCats();
   if(cur.some(c=>c.toLowerCase()===name.toLowerCase())){toast('Essa categoria já existe.',true);return;}
+  if(!isPro()&&cur.filter(c=>EXP_CATS.indexOf(c)<0).length>=FREE.cats){openPlan(PLAN_WHY.cats);return;}
   state.settings=Object.assign({},state.settings,{cats:cur.concat([name])});
   inp.value='';afterSettings();
   run(()=>state.backend.saveSettings(serialSettings())).then(()=>toast('Categoria "'+name+'" criada.')).catch(()=>{});
 }
-function afterSettings(){fillFilterCats();fillFormCats();renderBudgetSafe();renderSummary();renderGoals();renderInv();}
+function afterSettings(){fillFilterCats();fillFormCats();renderBudgetSafe();renderSummary();renderGoals();renderInv();renderPlanUI();}
 
 /* ---------- gráfico ---------- */
 const SVGNS='http://www.w3.org/2000/svg';
@@ -1106,7 +1156,7 @@ function confirmDel(key,btn,fn){
   confirming.set(key,setTimeout(()=>{confirming.delete(key);btn.textContent='Excluir';btn.classList.remove('confirm');},3500));
 }
 function saveSettingsNow(msg){
-  renderSummary();renderGoals();renderInv();
+  renderSummary();renderGoals();renderInv();renderPlanUI();
   if(!state.backend)return;
   run(()=>state.backend.saveSettings(serialSettings())).then(()=>{if(msg)toast(msg);}).catch(()=>{});
 }
@@ -1188,6 +1238,7 @@ function submitGoal(e){
   if(!target||target<=0){err.textContent='Informe quanto quer juntar, por exemplo 10.000,00.';$('#gTarget').focus();return;}
   if(saved==null||saved<0){err.textContent='O valor que você já tem guardado não está válido.';$('#gSaved').focus();return;}
   err.textContent='';
+  if(!editingGoal&&!isPro()&&goalsOf().length>=FREE.goals){openPlan(PLAN_WHY.goals);return;}
   const was=editingGoal,list=goalsOf().slice();
   if(was){const k=list.findIndex(x=>x.id===was);if(k>=0)list[k]=Object.assign({},list[k],{name,target,saved,due});}
   else list.push({id:newId(),name,target,saved,due,created:Date.now()});
@@ -1291,6 +1342,7 @@ function submitInv(e){
   if(!invested||invested<=0){err.textContent='Informe o valor aplicado, por exemplo 5.000,00.';$('#iInvested').focus();return;}
   if(value==null||value<0){err.textContent='O valor atual não está válido.';$('#iValue').focus();return;}
   err.textContent='';
+  if(!editingInv&&!isPro()&&invsOf().length>=FREE.invs){openPlan(PLAN_WHY.invs);return;}
   const was=editingInv,list=invsOf().slice();
   if(was){const k=list.findIndex(x=>x.id===was);if(k>=0)list[k]=Object.assign({},list[k],{name,type,invested,value,date});}
   else list.push({id:newId(),name,type,invested,value,date,created:Date.now()});
@@ -1370,6 +1422,77 @@ $('#iDate').value=todayStr();
 $('#goalList').addEventListener('focusout',()=>{if(!goalsDirty)return;setTimeout(()=>{if(!busyIn($('#goalList')))renderGoals();},0);});
 $('#invList').addEventListener('focusout',()=>{if(!invDirty)return;setTimeout(()=>{if(!busyIn($('#invList')))renderInv();},0);});
 
+/* ---------- plano gratuito e Pro ---------- */
+const FREE={goals:2,invs:3,months:6,cats:3};
+const PLAN_WHY={
+  goals:'Você chegou ao limite de '+FREE.goals+' metas do plano gratuito. O Pro libera metas ilimitadas.',
+  invs:'Você chegou ao limite de '+FREE.invs+' investimentos do plano gratuito. O Pro libera investimentos ilimitados.',
+  months:'O plano gratuito mostra os últimos '+FREE.months+' meses. O Pro libera o histórico completo. Seus lançamentos antigos continuam guardados.',
+  cats:'Você chegou ao limite de '+FREE.cats+' categorias personalizadas do plano gratuito. O Pro libera categorias ilimitadas.',
+  csv:'Exportar para Excel faz parte do plano Pro. O backup do app continua grátis.'
+};
+const isPro=()=>state.settings.plan==='pro';
+const monthAllowed=ym=>isPro()||ym>=ymAdd(todayStr().slice(0,7),-(FREE.months-1));
+let planFocus=null;
+function renderPlanUI(){
+  const pro=isPro(),b=$('#planBtn');
+  b.textContent=pro?'Pro':'Plano gratuito';b.classList.toggle('pro',pro);
+  b.setAttribute('aria-label',pro?'Plano Pro ativo. Ver planos':'Plano gratuito. Ver o plano Pro');
+  $('#goalQuota').textContent=pro?'':'Grátis: até '+FREE.goals+' metas ('+goalsOf().length+' em uso)';
+  $('#invQuota').textContent=pro?'':'Grátis: até '+FREE.invs+' investimentos ('+invsOf().length+' em uso)';
+  $('#planToggle').textContent=pro?'Voltar ao plano gratuito':'Ativar Pro (modo de teste)';
+  $('#planBuy').textContent=pro?'Pro ativo':'Assinar Pro (em breve)';
+}
+function openPlan(reason){
+  planFocus=document.activeElement;
+  const r=$('#planReason');r.textContent=reason||'';r.hidden=!reason;
+  renderPlanUI();
+  $('#planModal').hidden=false;document.body.style.overflow='hidden';
+  $('#planClose').focus();
+}
+function closePlan(){
+  $('#planModal').hidden=true;document.body.style.overflow='';
+  if(planFocus&&planFocus.focus){try{planFocus.focus({preventScroll:true});}catch(e){}}
+  planFocus=null;
+}
+function setPlan(p){
+  state.settings=Object.assign({},state.settings,{plan:p});
+  if(!monthAllowed(state.month)){state.month=todayStr().slice(0,7);renderAll();}
+  closePlan();
+  saveSettingsNow(p==='pro'?'Pro ativado em modo de teste.':'Você voltou ao plano gratuito.');
+}
+function saveBlob(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function exportCsv(){
+  const safe=v=>{v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const list=[];state.tx.forEach(t=>{if(t&&t.date)list.push(t);});
+  list.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const rows=[['Data','Tipo','Descrição','Categoria','Pagamento','Valor (R$)','Situação']];
+  list.forEach(t=>{const inc=t.type==='inc';
+    rows.push([t.date.split('-').reverse().join('/'),inc?'Receita':'Despesa',t.desc,t.cat,inc?'':(t.pay==='cred'?'Crédito':'Débito'),((+t.amount||0)/100).toFixed(2).replace('.',','),t.paid?(inc?'Recebido':'Pago'):'Pendente']);});
+  try{
+    saveBlob(new Blob(['\ufeff'+rows.map(r=>r.map(safe).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'caixa-mensal-'+todayStr()+'.csv');
+    toast(list.length+(list.length===1?' lançamento exportado.':' lançamentos exportados.'));
+  }catch(e){toast('Não foi possível gerar a planilha.',true);}
+}
+$('#planBtn').addEventListener('click',()=>openPlan(''));
+$('#planClose').addEventListener('click',closePlan);
+$('#planModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closePlan();});
+$('#planToggle').addEventListener('click',()=>setPlan(isPro()?'free':'pro'));
+$('#bkCsv').addEventListener('click',()=>{if(!isPro()){openPlan(PLAN_WHY.csv);return;}exportCsv();});
+document.addEventListener('keydown',e=>{
+  const m=$('#planModal');if(m.hidden)return;
+  if(e.key==='Escape'){closePlan();return;}
+  if(e.key!=='Tab')return;
+  const f=Array.from(m.querySelectorAll('button:not([disabled])'));
+  if(!f.length)return;
+  const first=f[0],last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+});
+
 /* ---------- backup ---------- */
 const BK='caixa-mensal-backup-at';
 function maybeBackupNudge(){
@@ -1417,7 +1540,7 @@ function renderAll(){renderTabs();renderSummary();renderGoals();renderInv();if(s
 function normSettings(o){
   o=o||{};
   return{budgets:Array.isArray(o.budgets)?o.budgets.filter(b=>b&&typeof b.cat==='string'&&b.limit>0):[],
-    cats:Array.isArray(o.cats)&&o.cats.length?o.cats.filter(c=>typeof c==='string'):null,exBudgets:!!o.exBudgets,cardLimit:+o.cardLimit>0?+o.cardLimit:0,goals:normGoals(o.goals),invs:normInvs(o.invs)};
+    cats:Array.isArray(o.cats)&&o.cats.length?o.cats.filter(c=>typeof c==='string'):null,exBudgets:!!o.exBudgets,cardLimit:+o.cardLimit>0?+o.cardLimit:0,goals:normGoals(o.goals),invs:normInvs(o.invs),plan:o.plan==='pro'?'pro':'free'};
 }
 let loadTimer=null;
 function startBackend(b){
@@ -1461,6 +1584,7 @@ async function boot(){
 
 /* ---------- eventos ---------- */
 function goMonth(ym){
+  if(!monthAllowed(ym)){openPlan(PLAN_WHY.months);return;}
   const dir=ym>state.month?1:ym<state.month?-1:0;
   seenRows.clear();
   state.month=ym;

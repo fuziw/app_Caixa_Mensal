@@ -25,3 +25,19 @@ No iPhone, o app instalado na tela inicial guarda os dados separados dos do Safa
 ## Atualizar o app
 
 Depois de trocar os arquivos no site, mude o número em `VERSION` no início de `sw.js` (por exemplo, `caixa-v2`). Os aparelhos pegam a versão nova na próxima vez que o app for aberto.
+
+## Planos (gratuito e Pro)
+
+O app já vem com a divisão entre plano gratuito e Pro:
+
+| Recurso | Grátis | Pro |
+|---|---|---|
+| Metas | até 2 | ilimitadas |
+| Investimentos | até 3 | ilimitados |
+| Histórico de meses | 6 meses | completo |
+| Categorias personalizadas | até 3 | ilimitadas |
+| Exportar para Excel (CSV) | não | sim |
+
+Os limites ficam no começo do bloco "plano gratuito e Pro" do `index.html` (constante `FREE`).
+
+A cobrança real **ainda não existe**. Hoje o botão "Ativar Pro (modo de teste)" liga o Pro neste aparelho, sem pagamento, só para experimentar. Esse modo pode ser burlado por qualquer pessoa, então antes de cobrar é preciso ligar um serviço de pagamento e guardar o plano no servidor, junto com a conta do usuário.
