@@ -41,3 +41,6 @@ O app já vem com a divisão entre plano gratuito e Pro:
 Os limites ficam no começo do bloco "plano gratuito e Pro" do `index.html` (constante `FREE`).
 
 A cobrança real **ainda não existe**. Hoje o botão "Ativar Pro (modo de teste)" liga o Pro neste aparelho, sem pagamento, só para experimentar. Esse modo pode ser burlado por qualquer pessoa, então antes de cobrar é preciso ligar um serviço de pagamento e guardar o plano no servidor, junto com a conta do usuário.
+
+## Login e nuvem
+Para ativar contas e sincronização entre aparelhos, siga o `SETUP.md`.

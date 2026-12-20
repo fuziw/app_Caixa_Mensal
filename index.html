@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script src="config.js"></script>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 </head>
 <body>
@@ -338,6 +339,12 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
 .plan-soon b{color:var(--ink);font-weight:600}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes popIn{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.fields.one{grid-template-columns:minmax(0,1fr)}
+.auth-lead{font-size:14px;color:var(--muted)}
+.auth-links{display:flex;flex-wrap:wrap;gap:4px 14px}
+.acct-view{display:flex;flex-direction:column;gap:12px}
+.acct-mail{font:600 16px var(--font-body);overflow-wrap:anywhere}
+.acct-import{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
@@ -345,6 +352,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
   <header class="top">
     <h1 class="brand">Caixa mensal</h1>
     <div class="top-right">
+      <button class="plan-pill" id="acctBtn" type="button" aria-haspopup="dialog" hidden>Entrar</button>
       <button class="plan-pill" id="planBtn" type="button" aria-haspopup="dialog">Plano gratuito</button>
       <div class="sync busy" id="sync" role="status"><i></i><span id="syncText">Conectando…</span></div>
       <nav class="monthnav" aria-label="Escolher mês">
@@ -517,7 +525,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
   </main>
   </div>
   <footer class="foot" id="backupBox" hidden>
-    <span>Seus dados ficam neste aparelho.</span>
+    <span id="bkNote">Seus dados ficam neste aparelho.</span>
     <button class="link" id="bkExport" type="button">Exportar backup</button>
     <button class="link" id="bkCsv" type="button">Exportar para Excel <span class="pro-tag">Pro</span></button>
     <button class="link" id="bkImport" type="button">Restaurar backup</button>
@@ -539,14 +547,45 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
       <div class="plan-row" role="row"><span role="rowheader">Histórico de meses</span><span role="cell">6 meses</span><span role="cell">Completo</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Categorias personalizadas</span><span role="cell">Até 3</span><span role="cell">Ilimitadas</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Backup do app</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
+      <div class="plan-row" id="planRowCloud" role="row" hidden><span role="rowheader">Conta e sincronização entre aparelhos</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Exportar para Excel</span><span role="cell">Não</span><span role="cell">Sim</span></div>
     </div>
-    <div class="plan-soon"><b>Em breve no Pro</b><span>Sincronização entre aparelhos, importação de extrato do banco, lembretes de vencimento e plano família.</span></div>
+    <div class="plan-soon"><b>Em breve no Pro</b><span>Importação de extrato do banco, lembretes de vencimento e plano família.</span></div>
     <div class="actions">
       <button class="btn primary" id="planBuy" type="button" disabled>Assinar Pro (em breve)</button>
       <button class="btn" id="planToggle" type="button">Ativar Pro (modo de teste)</button>
     </div>
     <p class="note" id="planNote">A cobrança ainda não está ativa. O modo de teste serve para você experimentar o Pro neste aparelho, sem pagar.</p>
+  </div>
+</div>
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+  <div class="modal-card">
+    <button class="iconbtn modal-x" id="authClose" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="eyebrow">Sua conta</div>
+    <h2 id="authTitle">Entrar</h2>
+    <p class="auth-lead" id="authLead"></p>
+    <form id="authForm" autocomplete="on" novalidate>
+      <div class="fields one">
+        <div class="f" id="authEmailWrap"><label for="authEmail">E-mail</label><input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"></div>
+        <div class="f" id="authPassWrap"><label for="authPass" id="authPassLabel">Senha</label><input id="authPass" name="password" type="password" autocomplete="current-password"></div>
+      </div>
+      <div class="err" id="authErr" role="alert"></div>
+      <div class="actions"><button class="btn primary" id="authSubmit" type="submit">Entrar</button></div>
+    </form>
+    <div class="auth-links" id="authLinks">
+      <button class="link" id="authToggle" type="button">Criar conta</button>
+      <button class="link" id="authForgot" type="button">Esqueci a senha</button>
+    </div>
+    <div class="acct-view" id="acctView" hidden>
+      <p class="acct-mail" id="acctEmail"></p>
+      <p class="auth-lead">Seus lançamentos, metas e investimentos ficam salvos na conta e aparecem em qualquer aparelho em que você entrar.</p>
+      <div class="acct-import" id="acctImportBox" hidden>
+        <p class="auth-lead">Este aparelho tem dados que ainda não estão na conta.</p>
+        <button class="btn" id="acctImport" type="button">Enviar dados deste aparelho para a conta</button>
+      </div>
+      <div class="actions"><button class="btn" id="acctOut" type="button">Sair da conta</button></div>
+      <p class="note">Ao sair, este aparelho volta a mostrar só os dados que estavam nele antes de você entrar.</p>
+    </div>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -684,6 +723,8 @@ function showBanner(msg,btnLabel,btnFn){
 function hideBanner(){$('#banner').hidden=true;}
 function errMsg(e){
   const c=e&&e.code;
+  if(c==='offline')return 'Sem conexão. Suas alterações só funcionam quando a internet voltar.';
+  if(c==='42501'||c==='PGRST301'||c==='401')return 'Sua sessão expirou ou não tem permissão. Entre na sua conta de novo.';
   if(c==='invalid_argument')return 'Sem permissão para salvar neste app. Peça acesso de colaborador a quem compartilhou.';
   if(c==='quota_exceeded')return 'O armazenamento está cheio. Exclua lançamentos antigos para continuar.';
   return 'Não foi possível salvar agora. Tente de novo em instantes.';
@@ -1435,6 +1476,7 @@ const isPro=()=>state.settings.plan==='pro';
 const monthAllowed=ym=>isPro()||ym>=ymAdd(todayStr().slice(0,7),-(FREE.months-1));
 let planFocus=null;
 function renderPlanUI(){
+  $('#planRowCloud').hidden=!CLOUD;
   const pro=isPro(),b=$('#planBtn');
   b.textContent=pro?'Pro':'Plano gratuito';b.classList.toggle('pro',pro);
   b.setAttribute('aria-label',pro?'Plano Pro ativo. Ver planos':'Plano gratuito. Ver o plano Pro');
@@ -1483,15 +1525,322 @@ $('#planModal').addEventListener('click',e=>{if(e.target===e.currentTarget)close
 $('#planToggle').addEventListener('click',()=>setPlan(isPro()?'free':'pro'));
 $('#bkCsv').addEventListener('click',()=>{if(!isPro()){openPlan(PLAN_WHY.csv);return;}exportCsv();});
 document.addEventListener('keydown',e=>{
-  const m=$('#planModal');if(m.hidden)return;
-  if(e.key==='Escape'){closePlan();return;}
+  const m=[$('#authModal'),$('#planModal')].find(x=>x&&!x.hidden);if(!m)return;
+  if(e.key==='Escape'){if(m.id==='authModal')closeAuth();else closePlan();return;}
   if(e.key!=='Tab')return;
-  const f=Array.from(m.querySelectorAll('button:not([disabled])'));
+  const f=Array.from(m.querySelectorAll('button:not([disabled]),input')).filter(x=>!x.closest('[hidden]'));
   if(!f.length)return;
   const first=f[0],last=f[f.length-1];
   if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
   else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
 });
+
+/* ---------- conta e nuvem (Supabase) ---------- */
+const CFG=window.CAIXA_CONFIG||{};
+const CLOUD=!!(CFG.supabaseUrl&&CFG.supabaseAnonKey);
+const SB_SRC='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+let sb=null,authMode='signin',authFocus=null,pendingToast='';
+state.account=null;state.localPending=false;
+
+function loadSupabase(){
+  return new Promise((res,rej)=>{
+    if(window.supabase&&window.supabase.createClient){res();return;}
+    const el=document.createElement('script');el.src=SB_SRC;el.async=true;
+    const t=setTimeout(()=>rej(new Error('timeout')),12000);
+    el.onload=()=>{clearTimeout(t);window.supabase&&window.supabase.createClient?res():rej(new Error('sem biblioteca'));};
+    el.onerror=()=>{clearTimeout(t);rej(new Error('falha ao carregar'));};
+    document.head.append(el);
+  });
+}
+function authText(e){
+  const m=String(e&&(e.message||e.error_description)||'').toLowerCase(),st=e&&e.status;
+  if(/invalid login credentials/.test(m))return 'E-mail ou senha incorretos.';
+  if(/email not confirmed/.test(m))return 'Confirme seu e-mail pelo link que enviamos e depois entre.';
+  if(/already registered|already been registered/.test(m))return 'Esse e-mail já tem conta. Entre com a senha.';
+  if(/same password|different from the old/.test(m))return 'Escolha uma senha diferente da anterior.';
+  if(/password should|weak password|at least/.test(m))return 'Escolha uma senha mais forte, com pelo menos 8 caracteres.';
+  if(/rate limit|too many|security purposes/.test(m)||st===429)return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+  if(/failed to fetch|network|load failed/.test(m))return 'Sem conexão com a internet. Tente de novo.';
+  return 'Não foi possível concluir. Tente de novo em instantes.';
+}
+
+/* backend na nuvem: mesma interface do backend local */
+function supabaseBackend(client,uid){
+  const rows=new Map(),CK='caixa-cloud-cache-'+uid;
+  let settings={},onTx=null,onSet=null,offline=false,lastSync=0;
+  const fire=()=>{onTx&&onTx(new Map(rows),false);};
+  const cache=()=>{try{localStorage.setItem(CK,JSON.stringify({tx:Object.fromEntries(rows),settings}));}catch(e){}};
+  const wrap=e=>{
+    const m=String(e&&e.message||'');
+    const err=new Error(m||'erro');
+    err.code=/failed to fetch|network|load failed/i.test(m)?'offline':(e&&e.code)||(e&&e.status?String(e.status):'unknown');
+    return err;
+  };
+  const guard=()=>{if(offline){const e=new Error('offline');e.code='offline';throw e;}};
+  async function loadAll(){
+    const m=new Map(),size=1000;let from=0;
+    for(;;){
+      const r=await client.from('tx').select('id,data').order('created_at',{ascending:true}).range(from,from+size-1);
+      if(r.error)throw r.error;
+      (r.data||[]).forEach(x=>m.set(x.id,x.data));
+      if((r.data||[]).length<size)break;
+      from+=size;
+    }
+    const s=await client.from('settings').select('data').maybeSingle();
+    if(s.error)throw s.error;
+    return{m,settings:(s.data&&s.data.data)||{}};
+  }
+  async function refresh(){
+    if(offline||Date.now()-lastSync<3000)return;
+    lastSync=Date.now();
+    try{
+      const r=await loadAll();
+      rows.clear();r.m.forEach((v,k)=>rows.set(k,v));settings=r.settings;
+      cache();fire();onSet&&onSet(settings,false);
+    }catch(e){}
+  }
+  function subscribe(){
+    try{
+      client.channel('caixa-'+uid)
+        .on('postgres_changes',{event:'*',schema:'public',table:'tx',filter:'user_id=eq.'+uid},p=>{
+          if(p.eventType==='DELETE'){if(p.old&&p.old.id)rows.delete(p.old.id);}
+          else if(p.new){rows.set(p.new.id,p.new.data);}
+          cache();fire();})
+        .on('postgres_changes',{event:'*',schema:'public',table:'settings',filter:'user_id=eq.'+uid},p=>{
+          if(p.new){settings=p.new.data||{};cache();onSet&&onSet(settings,false);}})
+        .subscribe();
+    }catch(e){}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh();});
+  }
+  return{mode:'cloud',persists:true,
+    async start(a,b,onErr){
+      onTx=a;onSet=b;
+      try{
+        const r=await loadAll();
+        r.m.forEach((v,k)=>rows.set(k,v));settings=r.settings;
+        cache();lastSync=Date.now();fire();onSet(settings,false);subscribe();
+      }catch(e){
+        let c=null;try{c=JSON.parse(localStorage.getItem(CK));}catch(x){}
+        const w=wrap(e);
+        if(c&&w.code==='offline'){
+          offline=true;
+          Object.entries(c.tx||{}).forEach(([k,v])=>rows.set(k,v));settings=c.settings||{};
+          fire();onSet(settings,false);onErr&&onErr({code:'offline'});
+        }else if(onErr)onErr(w);
+      }
+    },
+    async add(o){
+      guard();
+      const r=await client.from('tx').insert({data:clean(o)}).select('id').single();
+      if(r.error)throw wrap(r.error);
+      rows.set(r.data.id,clean(o));cache();fire();return r.data.id;
+    },
+    async put(id,o){
+      guard();
+      const r=await client.from('tx').update({data:clean(o)}).eq('id',id);
+      if(r.error)throw wrap(r.error);
+      rows.set(id,clean(o));cache();fire();
+    },
+    async del(id){
+      guard();
+      const r=await client.from('tx').delete().eq('id',id);
+      if(r.error)throw wrap(r.error);
+      rows.delete(id);cache();fire();
+    },
+    async saveSettings(s){
+      guard();
+      const r=await client.from('settings').upsert({user_id:uid,data:clean(s)});
+      if(r.error)throw wrap(r.error);
+      settings=clean(s);cache();onSet&&onSet(settings,false);
+    },
+    dump(){return{tx:clean(Object.fromEntries(rows)),settings:clean(settings)};}
+  };
+}
+
+/* dados que já estavam neste aparelho */
+function readLocalData(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return null;const d=JSON.parse(raw);return{tx:d.tx||{},settings:d.settings||{}};}catch(e){return null;}
+}
+const hasData=d=>{if(!d)return false;const s=d.settings||{};return Object.keys(d.tx||{}).length>0||!!(s.goals&&s.goals.length)||!!(s.invs&&s.invs.length)||!!(s.budgets&&s.budgets.length);};
+const migFlag=uid=>'caixa-migrated-'+uid;
+function mergeSettings(cloud,local){
+  const c=cloud||{},l=local||{},byId=(a,b)=>{const m=new Map();(a||[]).concat(b||[]).forEach(x=>{if(x&&x.id&&!m.has(x.id))m.set(x.id,x);});return Array.from(m.values());};
+  const out=Object.assign({},l,c);
+  const budgets=(c.budgets||[]).slice();(l.budgets||[]).forEach(b=>{if(!budgets.some(x=>x.cat===b.cat))budgets.push(b);});
+  out.budgets=budgets;
+  if(c.cats||l.cats)out.cats=Array.from(new Set((c.cats||[]).concat(l.cats||[])));
+  out.goals=byId(c.goals,l.goals);out.invs=byId(c.invs,l.invs);
+  out.cardLimit=c.cardLimit||l.cardLimit||0;
+  delete out.plan;
+  return out;
+}
+async function uploadLocal(uid,local){
+  const list=Object.values(local.tx||{}).filter(t=>t&&t.date).map(t=>({data:t}));
+  for(let i=0;i<list.length;i+=200){const r=await sb.from('tx').insert(list.slice(i,i+200));if(r.error)throw r.error;}
+  const cur=await sb.from('settings').select('data').maybeSingle();
+  if(cur.error)throw cur.error;
+  const merged=mergeSettings(cur.data&&cur.data.data,local.settings);
+  const up=await sb.from('settings').upsert({user_id:uid,data:merged});
+  if(up.error)throw up.error;
+  try{localStorage.setItem(migFlag(uid),String(Date.now()));}catch(e){}
+  return list.length;
+}
+async function maybeMigrate(uid){
+  let done=false;try{done=!!localStorage.getItem(migFlag(uid));}catch(e){}
+  const local=readLocalData();
+  if(done||!hasData(local))return;
+  try{
+    const c=await sb.from('tx').select('id',{count:'exact',head:true});
+    const s=await sb.from('settings').select('user_id').maybeSingle();
+    if(c.error||s.error)throw (c.error||s.error);
+    if((c.count||0)===0&&!s.data){
+      const n=await uploadLocal(uid,local);
+      pendingToast='Seus dados deste aparelho foram enviados para a sua conta ('+n+(n===1?' lançamento).':' lançamentos).');
+    }else{
+      state.localPending=true;
+      pendingToast='Sua conta já tinha dados. Os deste aparelho continuam guardados e você pode enviá-los em Minha conta.';
+    }
+  }catch(e){}
+}
+async function importLocalNow(){
+  if(!sb||!state.account)return;
+  const local=readLocalData(),btn=$('#acctImport');
+  if(!hasData(local)){toast('Não há dados neste aparelho para enviar.',true);return;}
+  btn.disabled=true;
+  try{
+    await run(()=>uploadLocal(state.account.uid,local));
+    toast('Dados enviados. Atualizando…');
+    setTimeout(()=>location.reload(),900);
+  }catch(e){btn.disabled=false;}
+}
+
+/* telas de entrar e criar conta */
+const AUTH_VIEWS={
+  signin:{title:'Entrar',lead:'Entre para guardar seus dados na nuvem e usar o Caixa mensal em mais de um aparelho.',submit:'Entrar',toggle:'Criar conta',pass:'current-password'},
+  signup:{title:'Criar conta',lead:'Use um e-mail que você acessa. Você vai receber um link para confirmar a conta.',submit:'Criar conta',toggle:'Já tenho conta',pass:'new-password'},
+  forgot:{title:'Recuperar senha',lead:'Digite seu e-mail e enviaremos um link para criar uma nova senha.',submit:'Enviar link',toggle:'Voltar',pass:''},
+  recover:{title:'Nova senha',lead:'Escolha uma nova senha para a sua conta.',submit:'Salvar nova senha',toggle:'',pass:'new-password'},
+  account:{title:'Minha conta'}
+};
+function setAuthView(mode,lead){
+  authMode=mode;
+  const v=AUTH_VIEWS[mode],acct=mode==='account';
+  $('#authTitle').textContent=v.title;
+  $('#authLead').textContent=acct?'':(lead||v.lead);$('#authLead').hidden=acct;
+  $('#authForm').hidden=acct;$('#authLinks').hidden=acct||mode==='recover';
+  $('#acctView').hidden=!acct;
+  if(!acct){
+    $('#authEmailWrap').hidden=mode==='recover';
+    $('#authPassWrap').hidden=mode==='forgot';
+    $('#authPassLabel').textContent=mode==='recover'?'Nova senha':'Senha';
+    if(v.pass)$('#authPass').setAttribute('autocomplete',v.pass);
+    $('#authSubmit').textContent=v.submit;
+    $('#authToggle').textContent=v.toggle;
+    $('#authForgot').hidden=mode!=='signin';
+    $('#authErr').textContent='';
+  }
+}
+function refreshAcct(){
+  const b=$('#acctBtn');b.hidden=!CLOUD;
+  b.textContent=state.account?'Minha conta':'Entrar';
+  b.setAttribute('aria-label',state.account?'Minha conta: '+state.account.email:'Entrar ou criar conta');
+  $('#acctEmail').textContent=state.account?state.account.email:'';
+  $('#acctImportBox').hidden=!(state.account&&state.localPending);
+}
+function openAuth(mode,lead){
+  if(!CLOUD)return;
+  authFocus=document.activeElement;
+  refreshAcct();
+  setAuthView(mode==='account'&&!state.account?'signin':mode,lead);
+  $('#authModal').hidden=false;document.body.style.overflow='hidden';
+  const first=authMode==='account'?$('#acctOut'):(authMode==='recover'?$('#authPass'):$('#authEmail'));
+  setTimeout(()=>{try{first.focus();}catch(e){}},30);
+}
+function closeAuth(){
+  $('#authModal').hidden=true;document.body.style.overflow='';
+  $('#authPass').value='';
+  if(authFocus&&authFocus.focus){try{authFocus.focus({preventScroll:true});}catch(e){}}
+  authFocus=null;
+}
+async function submitAuth(e){
+  e.preventDefault();
+  if(!sb)return;
+  const email=$('#authEmail').value.trim(),pass=$('#authPass').value,err=$('#authErr'),btn=$('#authSubmit');
+  err.textContent='';
+  if(authMode!=='recover'&&!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Digite um e-mail válido.';$('#authEmail').focus();return;}
+  if(authMode!=='forgot'&&pass.length<8){err.textContent='A senha precisa ter pelo menos 8 caracteres.';$('#authPass').focus();return;}
+  btn.disabled=true;
+  const back=location.origin+location.pathname;
+  try{
+    if(authMode==='signin'){
+      const r=await sb.auth.signInWithPassword({email,password:pass});
+      if(r.error)throw r.error;
+      location.reload();return;
+    }
+    if(authMode==='signup'){
+      const r=await sb.auth.signUp({email,password:pass,options:{emailRedirectTo:back}});
+      if(r.error)throw r.error;
+      if(r.data&&r.data.session){location.reload();return;}
+      if(r.data&&r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){err.textContent='Esse e-mail já tem conta. Entre com a senha.';}
+      else{setAuthView('signin','Enviamos um e-mail para '+email+'. Abra o link para confirmar a conta e depois entre aqui.');$('#authEmail').value=email;}
+    }
+    else if(authMode==='forgot'){
+      const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:back});
+      if(r.error)throw r.error;
+      setAuthView('signin','Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.');$('#authEmail').value=email;
+    }
+    else if(authMode==='recover'){
+      const r=await sb.auth.updateUser({password:pass});
+      if(r.error)throw r.error;
+      toast('Senha alterada.');setTimeout(()=>location.reload(),700);
+    }
+  }catch(x){err.textContent=authText(x);}
+  btn.disabled=false;
+}
+async function doSignOut(){
+  if(!sb)return;
+  $('#acctOut').disabled=true;
+  try{await sb.auth.signOut();}catch(e){}
+  location.reload();
+}
+function nudgeLogin(){
+  const b=state.backend;if(!b||!b.dump)return;
+  if(hasData(b.dump()))showBanner('Seus dados estão só neste aparelho. Entre na sua conta para não perdê-los e usar em outros aparelhos.','Entrar ou criar conta',()=>openAuth('signup'));
+}
+async function bootCloud(){
+  refreshAcct();
+  try{await loadSupabase();}
+  catch(e){
+    startBackend(localBackend());
+    showBanner('Não foi possível conectar ao serviço de contas. Você está usando só os dados deste aparelho.');
+    return;
+  }
+  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((ev)=>{
+    if(ev==='PASSWORD_RECOVERY')openAuth('recover');
+    else if(ev==='SIGNED_OUT'&&state.account)location.reload();
+  });
+  let session=null;
+  try{const r=await sb.auth.getSession();session=r&&r.data&&r.data.session;}catch(e){}
+  if(!session||!session.user){
+    state.account=null;refreshAcct();
+    startBackend(localBackend());
+    return;
+  }
+  state.account={uid:session.user.id,email:session.user.email||''};
+  await maybeMigrate(state.account.uid);
+  refreshAcct();
+  startBackend(supabaseBackend(sb,state.account.uid));
+  if(pendingToast){const msg=pendingToast;pendingToast='';setTimeout(()=>toast(msg),600);}
+}
+$('#acctBtn').addEventListener('click',()=>openAuth(state.account?'account':'signin'));
+$('#authClose').addEventListener('click',closeAuth);
+$('#authModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeAuth();});
+$('#authForm').addEventListener('submit',submitAuth);
+$('#authToggle').addEventListener('click',()=>setAuthView(authMode==='signin'?'signup':'signin'));
+$('#authForgot').addEventListener('click',()=>setAuthView('forgot'));
+$('#acctOut').addEventListener('click',doSignOut);
+$('#acctImport').addEventListener('click',importLocalNow);
 
 /* ---------- backup ---------- */
 const BK='caixa-mensal-backup-at';
@@ -1545,10 +1894,10 @@ function normSettings(o){
 let loadTimer=null;
 function startBackend(b){
   state.backend=b;
-  $('#backupBox').hidden=b.mode!=='local';
+  $('#backupBox').hidden=!b.dump;$('#bkImport').hidden=b.mode!=='local';$('#bkNote').textContent=b.mode==='cloud'?'Seus dados estão salvos na sua conta.':'Seus dados ficam neste aparelho.';
   $('#saveNote').textContent=b.mode==='cloud'?'Seus lançamentos são salvos automaticamente na sua conta.':(b.persists?'Seus dados ficam só neste aparelho. Use Exportar backup, no fim da página, para guardar uma cópia.':'');
   if(b.mode==='local'){
-    if(!b.persists)showBanner('Este navegador não permite salvar dados. Os lançamentos ficam só enquanto a página estiver aberta.');else maybeBackupNudge();
+    if(!b.persists)showBanner('Este navegador não permite salvar dados. Os lançamentos ficam só enquanto a página estiver aberta.');else if(CLOUD)nudgeLogin();else maybeBackupNudge();
     state.loaded=true;
   }else{
     hideBanner();
@@ -1561,12 +1910,14 @@ function startBackend(b){
     renderAll();
   },(set)=>{state.settings=normSettings(set);afterSettings();},(e)=>{
     const c=e&&e.code;
+    if(c==='offline'){setSync('Sem conexão','bad');showBanner('Sem conexão. Você está vendo a última cópia salva da sua conta. Para editar, conecte-se à internet.','Tentar de novo',()=>location.reload());return;}
     setSync(c==='revoked'?'Sem acesso aos dados':'Conexão instável','bad');
     showBanner(c==='revoked'?'Este app perdeu o acesso ao armazenamento. Recarregue a página.':'A conexão com seus dados falhou. Recarregue a página se isso continuar.');
   });
   if(b.mode==='local')idleSync();
 }
 async function boot(){
+  if(CLOUD){await bootCloud();return;}
   const c=window.claude;
   if(!c||typeof c.use!=='function'){startBackend(localBackend());return;}
   const slow=setTimeout(()=>{

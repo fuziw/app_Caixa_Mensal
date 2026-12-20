@@ -1,8 +1,8 @@
 /* Service worker do Caixa mensal.
    Para publicar uma atualização, troque o número de VERSION: os aparelhos baixam a versão nova na próxima abertura. */
-const VERSION='caixa-v2';
+const VERSION='caixa-v3';
 const FONTS='caixa-fontes';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
@@ -33,5 +33,5 @@ self.addEventListener('fetch',e=>{
   const url=new URL(req.url);
   if(req.mode==='navigate'&&url.origin===location.origin){e.respondWith(navigation(req));return;}
   if(url.origin===location.origin){e.respondWith(revalidate(req,VERSION));return;}
-  if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com'){e.respondWith(revalidate(req,FONTS));}
+  if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com'||url.hostname==='cdn.jsdelivr.net'){e.respondWith(revalidate(req,FONTS));}
 });
