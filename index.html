@@ -64,7 +64,8 @@ h1,h2,p{margin:0}
 
 /* cabeçalho */
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.brand{font:700 22px/1 var(--font-display);letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 var(--font-display);letter-spacing:-.01em}
+.brand img{width:32px;height:32px;border-radius:9px;flex:none}
 .top-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .monthnav{display:flex;align-items:center;gap:6px}
 .monthnav .month{font:600 18px/1.2 var(--font-display);min-width:11.5ch;text-align:center}
@@ -350,7 +351,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
 
 <div class="app">
   <header class="top">
-    <h1 class="brand">Caixa mensal</h1>
+    <h1 class="brand"><img src="icons/logo.svg" alt="" width="32" height="32">Caixa mensal</h1>
     <div class="top-right">
       <button class="plan-pill" id="acctBtn" type="button" aria-haspopup="dialog" hidden>Entrar</button>
       <button class="plan-pill" id="planBtn" type="button" aria-haspopup="dialog">Plano gratuito</button>

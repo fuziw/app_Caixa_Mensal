@@ -1,8 +1,8 @@
 /* Service worker do Caixa mensal.
    Para publicar uma atualização, troque o número de VERSION: os aparelhos baixam a versão nova na próxima abertura. */
-const VERSION='caixa-v3';
+const VERSION='caixa-v4';
 const FONTS='caixa-fontes';
-const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/logo.svg'];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
