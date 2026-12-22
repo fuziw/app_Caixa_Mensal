@@ -1,6 +1,6 @@
 /* Service worker do Caixa mensal.
    Para publicar uma atualização, troque o número de VERSION: os aparelhos baixam a versão nova na próxima abertura. */
-const VERSION='caixa-v6';
+const VERSION='caixa-v7';
 const FONTS='caixa-fontes';
 const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/logo.svg'];
 
@@ -34,4 +34,9 @@ self.addEventListener('fetch',e=>{
   if(req.mode==='navigate'&&url.origin===location.origin){e.respondWith(navigation(req));return;}
   if(url.origin===location.origin){e.respondWith(revalidate(req,VERSION));return;}
   if(url.hostname==='fonts.googleapis.com'||url.hostname==='fonts.gstatic.com'||url.hostname==='cdn.jsdelivr.net'){e.respondWith(revalidate(req,FONTS));}
+});
+
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window'}).then(cs=>cs.length?cs[0].focus():self.clients.openWindow('./')));
 });
