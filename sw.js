@@ -1,6 +1,6 @@
 /* Service worker do Caixa mensal.
    Para publicar uma atualização, troque o número de VERSION: os aparelhos baixam a versão nova na próxima abertura. */
-const VERSION='caixa-v8';
+const VERSION='caixa-v9';
 const FONTS='caixa-fontes';
 const SHELL=['./','./index.html','./manifest.webmanifest','./config.js','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png','./icons/logo.svg'];
 
