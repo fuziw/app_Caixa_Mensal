@@ -6,14 +6,35 @@
 <title>Caixa mensal</title>
 <meta name="description" content="Controle financeiro mensal: lançamentos, débito, crédito, metas e investimentos.">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#F2F4FA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0A0E1F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F1F3FD" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1126" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caixa mensal">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
+<script>
+/* Tema: "auto" segue o aparelho; "light" e "dark" são escolhas guardadas neste aparelho. Roda antes da pintura para não piscar. */
+(function(){
+  var KEY='caixa-tema',root=document.documentElement,COR={light:'#F1F3FD',dark:'#0D1126'};
+  function get(){try{var t=localStorage.getItem(KEY);return t==='light'||t==='dark'?t:'auto';}catch(e){return 'auto';}}
+  function apply(m){
+    if(m==='auto')root.removeAttribute('data-theme');else root.setAttribute('data-theme',m);
+    var ms=document.querySelectorAll('meta[name="theme-color"]');
+    for(var i=0;i<ms.length;i++){
+      var el=ms[i];
+      if(el.getAttribute('data-media')===null)el.setAttribute('data-media',el.getAttribute('media')||'');
+      var orig=el.getAttribute('data-media');
+      if(m==='auto'){if(orig)el.setAttribute('media',orig);el.setAttribute('content',/dark/.test(orig)?COR.dark:COR.light);}
+      else{el.setAttribute('media','all');el.setAttribute('content',COR[m]);}
+    }
+  }
+  function set(m){try{if(m==='auto')localStorage.removeItem(KEY);else localStorage.setItem(KEY,m);}catch(e){}apply(m);}
+  window.caixaTema={get:get,set:set};
+  apply(get());
+})();
+</script>
 <script src="config.js"></script>
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 </head>
@@ -24,33 +45,36 @@
    lançamentos à esquerda, orçamento por categoria e histórico de 6 meses à direita.
    Tom de extrato bancário: números em mono, linhas finas, cor só para entrada, saída e alerta. */
 :root{
-  --bg:#F2F4FA; --surface:#FFFFFF; --surface-2:#EBEEF8; --ink:#0E1330; --muted:#5B6485; --line:#DDE1EF;
-  --track:#E3E7F4; --faint:#A3AAC6;
-  --accent:#4361EE; --accent-ink:#FFFFFF;
+  --bg:#F1F3FD; --surface:#FFFFFF; --surface-2:#E8ECFC; --ink:#0D1126; --muted:#5A6389; --line:#D9DFF7;
+  --track:#E0E5FA; --faint:#A5ACCB;
+  --accent:#4F5FCC; --accent-ink:#FFFFFF;
   --inc:#087F5B; --inc-bg:#D9F5EA; --exp:#C8324D; --exp-bg:#FCE3E8; --warn:#9A5B00; --warn-bg:#FCEBCB;
-  --deb:#0A8FA8; --cred:#8250E6; --goal:#D6336C; --invc:#2F9E44;
+  --deb:#0A8FA8; --cred:#8250E6; --goal:#B0457F; --invc:#1E7F77; --sum1:62%; --sum2:28%;
   --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
   --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --font-num:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
 }
+/* Tema escuro: segue o aparelho (automático) ou a escolha do botão de tema (data-theme).
+   Cores-base vêm da logo: azul-marinho #0D1126 no fundo e lavanda #9AA8F7 como destaque. */
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --bg:#0A0E1F; --surface:#121833; --surface-2:#1A2142; --ink:#E9ECFA; --muted:#98A1C7; --line:#252D52;
-    --track:#232A4D; --faint:#5C668F;
-    --accent:#8EA2FF; --accent-ink:#0A0E1F;
+    --bg:#0D1126; --surface:#151B38; --surface-2:#1D2448; --ink:#EDEFFC; --muted:#9BA4CC; --line:#2A3260;
+    --track:#252C54; --faint:#5F698F;
+    --accent:#9AA8F7; --accent-ink:#0D1126;
     --inc:#3DDBA5; --inc-bg:#0F3A33; --exp:#FF7A90; --exp-bg:#44192A; --warn:#FFC857; --warn-bg:#3E3010;
-    --deb:#4FD1E8; --cred:#B79BFF; --goal:#FF7AA8; --invc:#63D97C;
+    --deb:#4FD1E8; --cred:#B79BFF; --goal:#E27DB8; --invc:#4FC7BC; --sum1:36%; --sum2:15%;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0A0E1F; --surface:#121833; --surface-2:#1A2142; --ink:#E9ECFA; --muted:#98A1C7; --line:#252D52;
-  --track:#232A4D; --faint:#5C668F;
-  --accent:#8EA2FF; --accent-ink:#0A0E1F;
+  --bg:#0D1126; --surface:#151B38; --surface-2:#1D2448; --ink:#EDEFFC; --muted:#9BA4CC; --line:#2A3260;
+  --track:#252C54; --faint:#5F698F;
+  --accent:#9AA8F7; --accent-ink:#0D1126;
   --inc:#3DDBA5; --inc-bg:#0F3A33; --exp:#FF7A90; --exp-bg:#44192A; --warn:#FFC857; --warn-bg:#3E3010;
-  --deb:#4FD1E8; --cred:#B79BFF; --goal:#FF7AA8; --invc:#63D97C;
+  --deb:#4FD1E8; --cred:#B79BFF; --goal:#E27DB8; --invc:#4FC7BC; --sum1:36%; --sum2:15%;
   color-scheme:dark;
 }
+:root[data-theme="light"]{color-scheme:light}
 *{box-sizing:border-box}
 body{
   background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--font-body);
@@ -72,6 +96,8 @@ h1,h2,p{margin:0}
 .iconbtn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;cursor:pointer}
 .iconbtn:hover{background:var(--surface-2)}
 .iconbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.themebtn svg{display:none}
+.themebtn[data-mode="auto"] .i-auto,.themebtn[data-mode="light"] .i-light,.themebtn[data-mode="dark"] .i-dark{display:block}
 .sync{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--faint);display:block}
 .sync.ok i{background:var(--inc)} .sync.busy i{background:var(--warn)} .sync.bad i{background:var(--exp)}
@@ -244,7 +270,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .row.enter{animation:rowIn .45s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--d,0)*32ms)}
 #toast:not([hidden]){animation:toastIn .35s cubic-bezier(.2,.8,.2,1)}
 
-.summary{border:0;border-radius:22px;color:#fff;background:#25318A;background:linear-gradient(135deg,color-mix(in srgb,var(--ta) 62%,#0A0E1F),color-mix(in srgb,var(--ta) 28%,#0A0E1F));box-shadow:0 18px 40px -20px color-mix(in srgb,var(--ta) 70%,transparent)}
+.summary{border:0;border-radius:22px;color:#fff;background:#25318A;background:linear-gradient(135deg,color-mix(in srgb,var(--ta) var(--sum1),#0D1126),color-mix(in srgb,var(--ta) var(--sum2),#0D1126));box-shadow:0 18px 40px -20px color-mix(in srgb,var(--ta) 70%,transparent)}
 .summary .eyebrow{color:rgba(255,255,255,.8)}
 .summary .saldo-num{color:#fff}
 .summary .saldo-num.neg{color:#FFB3BF}
@@ -355,6 +381,11 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
     <div class="top-right">
       <button class="plan-pill" id="acctBtn" type="button" aria-haspopup="dialog" hidden>Entrar</button>
       <button class="plan-pill" id="planBtn" type="button" aria-haspopup="dialog">Plano gratuito</button>
+      <button class="iconbtn themebtn" id="themeBtn" type="button" data-mode="auto" aria-label="Tema: automático" title="Tema: automático">
+        <svg class="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+        <svg class="i-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="i-dark" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+      </button>
       <div class="sync busy" id="sync" role="status"><i></i><span id="syncText">Conectando…</span></div>
       <nav class="monthnav" aria-label="Escolher mês">
         <button class="iconbtn" id="prev" type="button" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -716,6 +747,19 @@ function cloudBackend(db,uid){
 /* ---------- feedback ---------- */
 let toastTimer=null;
 function toast(msg,bad){const t=$('#toast');t.textContent=msg;t.className=bad?'bad':'';t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.hidden=true;},3600);}
+
+/* botão de tema: automático (segue o aparelho) → claro → escuro */
+(function(){
+  const btn=$('#themeBtn');if(!btn||!window.caixaTema)return;
+  const ORDEM=['auto','light','dark'],NOME={auto:'automático',light:'claro',dark:'escuro'};
+  const show=m=>{btn.dataset.mode=m;const t='Tema: '+NOME[m];btn.setAttribute('aria-label',t);btn.title=t;};
+  show(window.caixaTema.get());
+  btn.addEventListener('click',()=>{
+    const m=ORDEM[(ORDEM.indexOf(window.caixaTema.get())+1)%ORDEM.length];
+    window.caixaTema.set(m);show(m);
+    toast(m==='auto'?'Tema automático: segue o seu aparelho.':'Tema '+NOME[m]+'.');
+  });
+})();
 function setSync(text,kind){const s=$('#sync');s.className='sync '+kind;$('#syncText').textContent=text;}
 function showBanner(msg,btnLabel,btnFn){
   $('#banner').hidden=false;$('#bannerText').textContent=msg;
