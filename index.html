@@ -1860,7 +1860,7 @@ async function bootCloud(){
     showBanner('Não foi possível conectar ao serviço de contas. Você está usando só os dados deste aparelho.');
     return;
   }
-  sb=window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.supabase.createClient(CFG.supabaseUrl.trim().replace(/\/(rest|auth)\/v1\/?$/,'').replace(/\/+$/,''),CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   sb.auth.onAuthStateChange((ev)=>{
     if(ev==='PASSWORD_RECOVERY')openAuth('recover');
     else if(ev==='SIGNED_OUT'&&state.account)location.reload();
