@@ -93,3 +93,14 @@ begin
   alter publication supabase_realtime add table public.settings;
 exception when duplicate_object then null;
 end $$;
+
+-- "Excluir conta" no app: a pessoa logada apaga o próprio usuário.
+-- Os lançamentos e as configurações são apagados junto (on delete cascade).
+create or replace function public.delete_account()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$ delete from auth.users where id = auth.uid(); $$;
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

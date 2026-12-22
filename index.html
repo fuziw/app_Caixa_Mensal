@@ -93,6 +93,16 @@ h1,h2,p{margin:0}
 .top-right{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .monthnav{display:flex;align-items:center;gap:6px}
 .plan-pill .sm{display:none}
+.del-box{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border:1px solid var(--exp);border-radius:14px}
+.del-box[hidden]{display:none}
+.del-box .f{align-self:stretch}
+.del-box .chk{align-self:flex-start}
+.btn.danger-btn{background:var(--exp);border-color:var(--exp);color:var(--surface)}
+.inc-box{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.inc-box summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)}
+.inc-box .g-act{margin-top:8px}
+.inc-box .filter-select{width:auto;height:36px;font-size:14px}
+.inc-box .chk{min-height:30px;font-size:13px}
 .panel.dues{padding:0;gap:0;overflow:hidden}
 .dues-head{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;background:none;border:0;padding:12px 16px;cursor:pointer;text-align:left}
 .dues-title{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
@@ -604,7 +614,10 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
             <div class="f"><label for="iDate">Data da aplicação</label><input id="iDate" type="date"></div>
             <div class="f"><label for="iInvested">Valor aplicado (R$)</label><input id="iInvested" inputmode="decimal" placeholder="5.000,00"></div>
             <div class="f"><label for="iValue">Valor atual (R$)</label><input id="iValue" inputmode="decimal" placeholder="igual ao aplicado"></div>
+            <div class="f"><label for="iYield">Como rende</label><select id="iYield"></select></div>
+            <div class="f" id="iRateWrap" hidden><label for="iRate" id="iRateLabel">Taxa</label><input id="iRate" inputmode="decimal"></div>
           </div>
+          <p class="note" id="iYieldHint" hidden></p>
           <div class="err" id="iErr" role="alert"></div>
           <div class="actions">
             <button class="btn primary" id="iSubmit" type="submit">Adicionar</button>
@@ -618,10 +631,20 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
       </section>
     </div>
     <aside class="col">
+      <section class="panel" aria-labelledby="ratesTitle">
+        <div class="panel-head"><h2 id="ratesTitle">Índices de referência</h2></div>
+        <div class="fields">
+          <div class="f"><label for="rCdi">CDI (% ao ano)</label><input id="rCdi" inputmode="decimal" placeholder="informe"></div>
+          <div class="f"><label for="rIpca">IPCA (% ao ano)</label><input id="rIpca" inputmode="decimal" placeholder="informe"></div>
+          <div class="f"><label for="rPoup">Poupança (% ao ano)</label><input id="rPoup" inputmode="decimal" placeholder="informe"></div>
+        </div>
+        <p class="note">Usados para estimar quanto seus investimentos valem hoje. Atualize quando os índices mudarem.</p>
+      </section>
+
       <section class="panel" aria-labelledby="allocTitle">
         <div class="panel-head"><h2 id="allocTitle">Distribuição da carteira</h2></div>
         <div id="invAlloc"></div>
-        <p class="note">Os valores são os que você informa. O app não consulta cotações, então use Atualizar valor para refletir o mercado.</p>
+        <p class="note">O app não consulta cotações nem índices. Valores estimados usam as taxas que você informa, são brutos (sem IR, IOF ou taxas) e podem diferir do extrato. Use Atualizar valor para corrigir.</p>
       </section>
     </aside>
   </main>
@@ -687,6 +710,15 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
       </div>
       <div class="actions"><button class="btn" id="acctOut" type="button">Sair da conta</button></div>
       <p class="note">Ao sair, este aparelho volta a mostrar só os dados que estavam nele antes de você entrar.</p>
+      <div class="actions"><button class="link danger" id="delStart" type="button" aria-expanded="false" aria-controls="delBox">Excluir conta</button></div>
+      <form class="del-box" id="delBox" hidden novalidate>
+        <p><b>Excluir a conta é permanente.</b> Seu e-mail, lançamentos, metas, investimentos e contas fixas saem da nuvem e não dá para recuperar.</p>
+        <button class="link" id="delBackup" type="button">Baixar um backup antes</button>
+        <div class="f"><label for="delPass">Digite sua senha para confirmar</label><input id="delPass" type="password" autocomplete="current-password"></div>
+        <label class="chk"><input type="checkbox" id="delLocal"><span>Apagar também os dados guardados neste aparelho</span></label>
+        <div class="err" id="delErr" role="alert"></div>
+        <div class="actions"><button class="btn danger-btn" id="delConfirm" type="submit">Excluir definitivamente</button><button class="btn" id="delCancel" type="button">Cancelar</button></div>
+      </form>
     </div>
   </div>
 </div>
@@ -776,7 +808,7 @@ const EXP_CATS=['Moradia','Mercado','Contas da casa','Transporte','Saúde','Educ
 const INC_CATS=['Salário','Freelance','Rendimentos','Outras receitas'];
 const KEY='caixa-mensal-v1';
 
-const state={month:todayStr().slice(0,7),tx:new Map(),settings:{budgets:[],cats:null,exBudgets:false,cardLimit:0,cardClose:0,cardDue:0,remind:3,fixed:[],goals:[],invs:[],plan:'free'},
+const state={month:todayStr().slice(0,7),tx:new Map(),settings:{budgets:[],cats:null,exBudgets:false,cardLimit:0,cardClose:0,cardDue:0,remind:3,fixed:[],rates:{},goals:[],invs:[],plan:'free'},
   filter:'all',cat:'',tab:'all',duesOpen:false,editing:null,loaded:false,backend:null,forcedLocal:false,pending:0};
 const expCats=()=>state.settings.cats||EXP_CATS;
 const payOf=t=>t.type==='inc'?null:(t.pay==='cred'?'cred':'deb');
@@ -1421,7 +1453,7 @@ function setLimit(cat,cents){
   renderBudgetSafe();
   run(()=>state.backend.saveSettings(serialSettings())).catch(()=>{});
 }
-function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.cardClose>0)o.cardClose=s.cardClose;if(s.cardDue>0)o.cardDue=s.cardDue;if(s.remind!==3)o.remind=s.remind;if(s.fixed&&s.fixed.length)o.fixed=s.fixed;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;if(s.plan==='pro')o.plan='pro';return o;}
+function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.cardClose>0)o.cardClose=s.cardClose;if(s.cardDue>0)o.cardDue=s.cardDue;if(s.remind!==3)o.remind=s.remind;if(s.fixed&&s.fixed.length)o.fixed=s.fixed;if(s.rates&&Object.keys(s.rates).length)o.rates=s.rates;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;if(s.plan==='pro')o.plan='pro';return o;}
 function addCategory(e){
   e.preventDefault();
   const inp=$('#newCat');const name=inp.value.trim();
@@ -1542,13 +1574,37 @@ function normGoals(a){
   if(!Array.isArray(a))return[];
   return a.filter(g=>g&&typeof g.id==='string'&&typeof g.name==='string'&&+g.target>0).map(g=>({id:g.id,name:g.name,target:Math.round(+g.target),saved:Math.max(0,Math.round(+g.saved||0)),due:typeof g.due==='string'?g.due:'',created:+g.created||0}));
 }
+const YIELDS={manual:{name:'Eu informo o valor'},cdi:{name:'% do CDI',label:'Quanto do CDI (%)',ph:'100',idx:'cdi'},pre:{name:'Prefixado',label:'Taxa (% ao ano)',ph:'12'},
+  ipca:{name:'IPCA + taxa',label:'Taxa além do IPCA (% ao ano)',ph:'6',idx:'ipca'},poup:{name:'Poupança',idx:'poup'}};
+const INC_KINDS=['Juros','Dividendos','JCP','Aluguel (FII)','Cupom','Outros'];
+const IDX_NAME={cdi:'CDI',ipca:'IPCA',poup:'poupança'};
+const normRates=r=>{const o={};['cdi','ipca','poup'].forEach(k=>{const v=r&&+r[k];if(v>0&&v<1000)o[k]=v;});return o;};
 function normInvs(a){
   if(!Array.isArray(a))return[];
-  return a.filter(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&+i.invested>0).map(i=>({id:i.id,name:i.name,type:INV_TYPES.indexOf(i.type)>=0?i.type:'Outros',invested:Math.round(+i.invested),value:Math.max(0,Math.round(+i.value||0)),date:typeof i.date==='string'?i.date:'',created:+i.created||0}));
+  return a.filter(i=>i&&typeof i.id==='string'&&typeof i.name==='string'&&+i.invested>0).map(i=>({id:i.id,name:i.name,type:INV_TYPES.indexOf(i.type)>=0?i.type:'Outros',invested:Math.round(+i.invested),value:Math.max(0,Math.round(+i.value||0)),date:typeof i.date==='string'?i.date:'',created:+i.created||0,
+    yk:YIELDS[i.yk]?i.yk:'manual',rate:+i.rate>0?+i.rate:0,vd:/^\d{4}-\d{2}-\d{2}$/.test(i.vd)?i.vd:'',
+    got:Array.isArray(i.got)?i.got.filter(g=>g&&typeof g.id==='string'&&+g.amount>0&&/^\d{4}-\d{2}-\d{2}$/.test(g.date)).map(g=>({id:g.id,kind:INC_KINDS.indexOf(g.kind)>=0?g.kind:'Outros',amount:Math.round(+g.amount),date:g.date})):[]}));
 }
+/* taxa anual (fração) do investimento; null quando é manual ou falta o índice */
+function annualRate(i){
+  const r=state.settings.rates||{},y=i.yk;
+  if(y==='cdi')return r.cdi&&i.rate?r.cdi/100*i.rate/100:null;
+  if(y==='pre')return i.rate?i.rate/100:null;
+  if(y==='ipca')return r.ipca&&i.rate?(1+r.ipca/100)*(1+i.rate/100)-1:null;
+  if(y==='poup')return r.poup?r.poup/100:null;
+  return null;
+}
+/* valor de hoje: o último valor informado, corrigido pela taxa desde a data dele */
+function invValue(i){
+  const r=annualRate(i),from=i.vd||i.date;
+  if(r==null||!from)return i.value;
+  const days=Math.round((new Date(todayStr()+'T12:00:00')-new Date(from+'T12:00:00'))/86400000);
+  return days>0?Math.round(i.value*Math.pow(1+r,days/365)):i.value;
+}
+const gotTotal=i=>(i.got||[]).reduce((a,g)=>a+g.amount,0);
+function invTotals(){let inv=0,val=0,got=0;invsOf().forEach(i=>{inv+=i.invested;val+=invValue(i);got+=gotTotal(i);});return{inv,val,got};}
 function goalTotals(){let saved=0,target=0,done=0;goalsOf().forEach(g=>{saved+=g.saved;target+=g.target;if(g.saved>=g.target)done++;});return{saved,target,done};}
-function invTotals(){let inv=0,val=0;invsOf().forEach(i=>{inv+=i.invested;val+=i.value;});return{inv,val};}
-function busyIn(box){const a=document.activeElement;return !!(a&&a.tagName==='INPUT'&&box.contains(a));}
+function busyIn(box){const a=document.activeElement;return !!(a&&(a.tagName==='INPUT'&&a.type!=='checkbox'||a.tagName==='SELECT')&&box.contains(a));}
 function markEnter(el,key,i){if(!seenRows.has(key)){el.classList.add('enter');el.style.setProperty('--d',Math.min(i,10));seenRows.add(key);}}
 function confirmDel(key,btn,fn){
   if(confirming.has(key)){clearTimeout(confirming.get(key));confirming.delete(key);fn();return;}
@@ -1605,7 +1661,7 @@ function renderSummaryInv(){
   const sn=$('#saldo');tween(sn,t.val);sn.classList.remove('neg');
   tween($('#totInc'),t.inv);tween($('#totExp'),gain);
   $('#saldoSub').textContent=iv.length?iv.length+(iv.length===1?' investimento':' investimentos'):'';
-  $('#subInc').textContent='';$('#subExp2').textContent='';
+  $('#subInc').textContent='';$('#subExp2').textContent=t.got?'Rendimentos recebidos: '+money(t.got):'';
   $('#subExp').textContent=iv.length&&t.inv>0?(gain>=0?'+':'−')+pctTxt(gain/t.inv*100)+' sobre o aplicado':'';
   $('#ratioBar').hidden=true;$('#ratioFill').style.width='0%';
   $('#ratioText').textContent=iv.length?'Os valores são os que você informa. O app não consulta cotações.':'Registre seus investimentos para acompanhar quanto já renderam.';
@@ -1720,17 +1776,34 @@ function renderPace(){
 }
 
 /* ---- investimentos ---- */
+const parseRate=v=>{const n=Number(String(v).replace('%','').trim().replace(',','.'));return n>0&&n<1000?n:0;};
+function yieldUI(){
+  const y=YIELDS[$('#iYield').value]||YIELDS.manual;
+  $('#iRateWrap').hidden=!y.label;
+  if(y.label){$('#iRateLabel').textContent=y.label;$('#iRate').placeholder=y.ph;}
+  const hint=$('#iYieldHint');hint.hidden=$('#iYield').value==='manual';
+  hint.textContent=y.idx?'O valor é estimado com o '+IDX_NAME[y.idx]+' informado em Índices de referência.':'O valor é estimado a partir da taxa informada.';
+}
+function renderRates(){
+  [['#rCdi','cdi'],['#rIpca','ipca'],['#rPoup','poup']].forEach(p=>{const e=$(p[0]),v=(state.settings.rates||{})[p[1]];if(document.activeElement!==e)e.value=v?String(v).replace('.',','):'';});
+}
+function setRate(key,raw){
+  const rates=Object.assign({},state.settings.rates),v=parseRate(raw);
+  if(v)rates[key]=v;else delete rates[key];
+  state.settings=Object.assign({},state.settings,{rates});
+  saveSettingsNow('Índice atualizado.');
+}
 let editingInv=null,invDirty=false;
 function resetInvForm(){
   editingInv=null;
   ['#iName','#iInvested','#iValue'].forEach(q=>{$(q).value='';});
-  $('#iType').value=INV_TYPES[0];$('#iDate').value=todayStr();
+  $('#iType').value=INV_TYPES[0];$('#iDate').value=todayStr();$('#iYield').value='manual';$('#iRate').value='';yieldUI();
   $('#iErr').textContent='';$('#invFormTitle').textContent='Novo investimento';$('#iSubmit').textContent='Adicionar';$('#iCancel').hidden=true;
 }
 function startEditInv(id){
   const it=invsOf().find(x=>x.id===id);if(!it)return;
   editingInv=id;
-  $('#iName').value=it.name;$('#iType').value=it.type;$('#iDate').value=it.date||'';$('#iInvested').value=inputMoney(it.invested);$('#iValue').value=inputMoney(it.value);
+  $('#iName').value=it.name;$('#iType').value=it.type;$('#iDate').value=it.date||'';$('#iInvested').value=inputMoney(it.invested);$('#iValue').value=inputMoney(invValue(it));$('#iYield').value=it.yk;$('#iRate').value=it.rate?String(it.rate).replace('.',','):'';yieldUI();
   $('#invFormTitle').textContent='Editar investimento';$('#iSubmit').textContent='Salvar alterações';$('#iCancel').hidden=false;$('#iErr').textContent='';
   $('#invFormPanel').scrollIntoView({block:'start',behavior:'smooth'});$('#iName').focus({preventScroll:true});
 }
@@ -1741,11 +1814,17 @@ function submitInv(e){
   if(!name){err.textContent='Dê um nome ao investimento.';$('#iName').focus();return;}
   if(!invested||invested<=0){err.textContent='Informe o valor aplicado, por exemplo 5.000,00.';$('#iInvested').focus();return;}
   if(value==null||value<0){err.textContent='O valor atual não está válido.';$('#iValue').focus();return;}
+  const yk=$('#iYield').value,rate=YIELDS[yk].label?parseRate($('#iRate').value):0;
+  if(YIELDS[yk].label&&!rate){err.textContent='Informe a taxa deste investimento.';$('#iRate').focus();return;}
   err.textContent='';
   if(!editingInv&&!isPro()&&invsOf().length>=FREE.invs){openPlan(PLAN_WHY.invs);return;}
   const was=editingInv,list=invsOf().slice();
-  if(was){const k=list.findIndex(x=>x.id===was);if(k>=0)list[k]=Object.assign({},list[k],{name,type,invested,value,date});}
-  else list.push({id:newId(),name,type,invested,value,date,created:Date.now()});
+  /* sem valor atual informado, a estimativa parte da data da aplicação */
+  if(was){const k=list.findIndex(x=>x.id===was);if(k>=0){const o=list[k];
+    /* se o valor não foi mexido, mantém a base para não perder precisão */
+    const same=raw&&value===invValue(o)&&o.yk===yk&&o.rate===rate&&o.date===date;
+    list[k]=Object.assign({},o,{name,type,invested,date,yk,rate},same?{}:{value,vd:raw?todayStr():date});}}
+  else list.push({id:newId(),name,type,invested,value,date,yk,rate,vd:raw?todayStr():date,got:[],created:Date.now()});
   state.settings=Object.assign({},state.settings,{invs:list});
   resetInvForm();
   saveSettingsNow(was?'Investimento atualizado.':'Investimento adicionado.');
@@ -1763,11 +1842,13 @@ function invMove(id,input,mode){
   const amt=parseBRL(input.value);
   if(!amt||amt<=0){toast('Informe um valor maior que zero.',true);input.focus();return;}
   input.value='';if(document.activeElement===input)input.blur();
-  if(mode==='add')updInv(id,x=>{x.invested+=amt;x.value+=amt;return x;},money(amt)+' aportados em '+it.name+'.');
-  else updInv(id,x=>{x.value=amt;return x;},'Valor de '+it.name+' atualizado.');
+  if(mode==='add')updInv(id,x=>{x.invested+=amt;x.value=invValue(x)+amt;x.vd=todayStr();return x;},money(amt)+' aportados em '+it.name+'.');
+  else updInv(id,x=>{x.value=amt;x.vd=todayStr();return x;},'Valor de '+it.name+' atualizado.');
 }
 function invEl(it){
-  const gain=it.value-it.invested,up=gain>=0,pct=gain/it.invested*100;
+  const value=invValue(it),gain=value-it.invested,up=gain>=0,pct=gain/it.invested*100;
+  const y=YIELDS[it.yk],est=annualRate(it)!=null,missing=it.yk!=='manual'&&!est;
+  const rateTxt=it.yk==='cdi'?pctTxt(it.rate)+' do CDI':it.yk==='pre'?pctTxt(it.rate)+' a.a.':it.yk==='ipca'?'IPCA + '+pctTxt(it.rate):it.yk==='poup'?'Poupança':'';
   const amt=h('input',{class:'g-amt',inputmode:'decimal',placeholder:'Valor (R$)','aria-label':'Valor para aportar ou atualizar em '+it.name});
   amt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();invMove(it.id,amt,'add');}});
   const del=h('button',{class:'link danger',type:'button',text:'Excluir','aria-label':'Excluir '+it.name});
@@ -1775,20 +1856,54 @@ function invEl(it){
   const gainTxt=gain===0?'Sem variação':(up?'+':'−')+money(Math.abs(gain))+' · '+(up?'+':'−')+pctTxt(pct);
   return h('article',{class:'inv'},
     h('div',{class:'i-top'},
-      h('div',{class:'i-info'},h('div',{class:'g-name',text:it.name}),h('div',{class:'r-meta'},h('span',{class:'pill',text:it.type}),it.date?h('span',{class:'pill',text:'desde '+fmtDate(it.date)}):null)),
-      h('div',{class:'i-val'},h('b',{text:money(it.value)}),h('span',{class:'i-gain '+(gain===0?'':up?'up':'dn'),text:gainTxt}))),
-    h('div',{class:'g-meta',text:'Aplicado: '+money(it.invested)}),
+      h('div',{class:'i-info'},h('div',{class:'g-name',text:it.name}),h('div',{class:'r-meta'},h('span',{class:'pill',text:it.type}),rateTxt?h('span',{class:'pill',text:rateTxt}):null,it.date?h('span',{class:'pill',text:'desde '+fmtDate(it.date)}):null)),
+      h('div',{class:'i-val'},h('b',{text:money(value)}),h('span',{class:'i-gain '+(gain===0?'':up?'up':'dn'),text:gainTxt}))),
+    h('div',{class:'g-meta',text:'Aplicado: '+money(it.invested)+(est?' · valor de hoje estimado':'')+(missing?' · informe o '+IDX_NAME[y.idx]+' em Índices de referência para estimar':'')}),
     h('div',{class:'g-act'},amt,
       h('button',{class:'btn small primary',type:'button',title:'Soma o valor ao aplicado e ao valor atual',text:'Aportar',onclick:()=>invMove(it.id,amt,'add')}),
       h('button',{class:'btn small',type:'button',title:'Define o valor atual do investimento',text:'Atualizar valor',onclick:()=>invMove(it.id,amt,'set')}),
-      h('button',{class:'link',type:'button',text:'Editar','aria-label':'Editar '+it.name,onclick:()=>startEditInv(it.id)}),del));
+      h('button',{class:'link',type:'button',text:'Editar','aria-label':'Editar '+it.name,onclick:()=>startEditInv(it.id)}),del),
+    incomeEl(it));
+}
+/* rendimentos recebidos (juros, dividendos, aluguéis…) */
+const openInc=new Set();
+function incomeEl(it){
+  const kind=h('select',{class:'filter-select','aria-label':'Tipo de rendimento de '+it.name});
+  INC_KINDS.forEach(k=>kind.append(h('option',{value:k,text:k})));
+  const amt=h('input',{class:'g-amt',inputmode:'decimal',placeholder:'Valor (R$)','aria-label':'Valor recebido de '+it.name});
+  const date=h('input',{class:'g-amt',type:'date',value:todayStr(),'aria-label':'Data do recebimento'});
+  const also=h('input',{type:'checkbox'});
+  const add=()=>{
+    const v=parseBRL(amt.value);
+    if(!v||v<=0){toast('Informe um valor maior que zero.',true);amt.focus();return;}
+    if(!date.value){toast('Escolha a data do recebimento.',true);date.focus();return;}
+    const entry={id:newId(),kind:kind.value,amount:v,date:date.value},launch=also.checked;
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    updInv(it.id,x=>{x.got=(x.got||[]).concat([entry]);return x;},kind.value+' de '+money(v)+' registrado.');
+    if(launch&&state.backend)run(()=>state.backend.add({type:'inc',amount:v,desc:entry.kind+' · '+it.name,cat:'Rendimentos',date:entry.date,paid:entry.date<=todayStr(),created:Date.now()})).catch(()=>{});
+  };
+  amt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add();}});
+  const list=(it.got||[]).slice().sort((a,b)=>a.date<b.date?1:-1),total=gotTotal(it);
+  const ul=h('ul',{class:'dlist'});
+  list.forEach(g=>{
+    const del=h('button',{class:'link danger',type:'button',text:'Excluir','aria-label':'Excluir '+g.kind+' de '+fmtDate(g.date)});
+    del.addEventListener('click',()=>confirmDel('g:'+g.id,del,()=>updInv(it.id,x=>{x.got=x.got.filter(e=>e.id!==g.id);return x;},'Rendimento excluído.')));
+    ul.append(h('li',null,h('div',{class:'d-main'},h('b',{text:g.kind}),h('span',{text:fmtDate(g.date)})),h('span',{class:'d-amt',text:money(g.amount)}),del));
+  });
+  const box=h('details',{class:'inc-box'},h('summary',{text:total?'Rendimentos recebidos: '+money(total):'Registrar rendimento recebido'}),
+    h('div',{class:'g-act'},kind,amt,date,h('button',{class:'btn small',type:'button',text:'Registrar',onclick:add})),
+    h('label',{class:'chk'},also,h('span',{text:'Lançar também como receita do mês'})),ul);
+  box.open=openInc.has(it.id);
+  box.addEventListener('toggle',()=>{box.open?openInc.add(it.id):openInc.delete(it.id);});
+  return box;
 }
 function renderInv(){
   if(state.tab!=='inv')return;
   const box=$('#invList');
   if(busyIn(box)){invDirty=true;return;}
   invDirty=false;box.textContent='';
-  const list=invsOf().slice().sort((a,b)=>b.value-a.value);
+  const list=invsOf().slice().sort((a,b)=>invValue(b)-invValue(a));
+  renderRates();
   if(!list.length){
     box.append(h('div',{class:'empty'},h('h3',{text:'Nenhum investimento ainda'}),
       h('p',{text:'Registre o que você já investiu, como Tesouro Direto, CDB, ações ou fundos. Informe quanto aplicou e quanto vale hoje, e o app mostra o rendimento e como a carteira se divide.'}),
@@ -1799,7 +1914,7 @@ function renderInv(){
 function renderAlloc(){
   const box=$('#invAlloc');box.textContent='';
   const by=new Map();let tot=0;
-  invsOf().forEach(i=>{by.set(i.type,(by.get(i.type)||0)+i.value);tot+=i.value;});
+  invsOf().forEach(i=>{const v=invValue(i);by.set(i.type,(by.get(i.type)||0)+v);tot+=v;});
   if(!tot){box.append(h('p',{class:'note',text:'Quando você registrar investimentos, aqui aparece como a carteira se divide por tipo.'}));return;}
   const ul=h('ul',{class:'blist'});
   Array.from(by.entries()).sort((a,b)=>b[1]-a[1]).forEach(e=>{
@@ -1817,6 +1932,9 @@ $('#goalForm').addEventListener('submit',submitGoal);
 $('#gCancel').addEventListener('click',resetGoalForm);
 $('#invForm').addEventListener('submit',submitInv);
 $('#iCancel').addEventListener('click',resetInvForm);
+Object.keys(YIELDS).forEach(k=>$('#iYield').append(h('option',{value:k,text:YIELDS[k].name})));
+$('#iYield').addEventListener('change',yieldUI);
+[['#rCdi','cdi'],['#rIpca','ipca'],['#rPoup','poup']].forEach(p=>$(p[0]).addEventListener('change',e=>setRate(p[1],e.target.value)));
 INV_TYPES.forEach(t=>$('#iType').append(h('option',{value:t,text:t})));
 $('#iDate').value=todayStr();
 $('#goalList').addEventListener('focusout',()=>{if(!goalsDirty)return;setTimeout(()=>{if(!busyIn($('#goalList')))renderGoals();},0);});
@@ -2030,7 +2148,7 @@ function mergeSettings(cloud,local){
   if(c.cats||l.cats)out.cats=Array.from(new Set((c.cats||[]).concat(l.cats||[])));
   out.goals=byId(c.goals,l.goals);out.invs=byId(c.invs,l.invs);
   out.cardLimit=c.cardLimit||l.cardLimit||0;
-  out.cardClose=c.cardClose||l.cardClose||0;out.cardDue=c.cardDue||l.cardDue||0;out.fixed=byId(c.fixed,l.fixed);
+  out.cardClose=c.cardClose||l.cardClose||0;out.cardDue=c.cardDue||l.cardDue||0;out.fixed=byId(c.fixed,l.fixed);out.rates=Object.assign({},l.rates,c.rates);
   delete out.plan;
   return out;
 }
@@ -2118,7 +2236,7 @@ function openAuth(mode,lead){
 }
 function closeAuth(){
   $('#authModal').hidden=true;document.body.style.overflow='';
-  $('#authPass').value='';
+  $('#authPass').value='';resetDel();
   if(authFocus&&authFocus.focus){try{authFocus.focus({preventScroll:true});}catch(e){}}
   authFocus=null;
 }
@@ -2201,6 +2319,35 @@ $('#authToggle').addEventListener('click',()=>setAuthView(authMode==='signin'?'s
 $('#authForgot').addEventListener('click',()=>setAuthView('forgot'));
 $('#acctOut').addEventListener('click',doSignOut);
 $('#acctImport').addEventListener('click',importLocalNow);
+function resetDel(){$('#delBox').hidden=true;$('#delStart').setAttribute('aria-expanded','false');$('#delPass').value='';$('#delLocal').checked=false;$('#delErr').textContent='';$('#delConfirm').disabled=false;}
+async function deleteAccount(e){
+  e.preventDefault();
+  if(!sb||!state.account)return;
+  const err=$('#delErr'),btn=$('#delConfirm'),pass=$('#delPass').value,{uid,email}=state.account,wipe=$('#delLocal').checked;
+  if(!pass){err.textContent='Digite sua senha.';$('#delPass').focus();return;}
+  err.textContent='';btn.disabled=true;
+  try{
+    /* confirma que é o dono da conta */
+    const a=await sb.auth.signInWithPassword({email,password:pass});
+    if(a.error)throw a.error;
+    const r=await sb.rpc('delete_account');
+    if(r.error){
+      if(r.error.code==='PGRST202'||/could not find the function/i.test(r.error.message||'')){err.textContent='A exclusão de conta ainda não foi ativada no servidor. Nada foi apagado.';btn.disabled=false;return;}
+      throw r.error;
+    }
+  }catch(x){err.textContent=authText(x);btn.disabled=false;return;}
+  state.account=null; /* evita que o aviso de saída recarregue antes da limpeza */
+  try{
+    localStorage.removeItem('caixa-cloud-cache-'+uid);localStorage.removeItem(migFlag(uid));
+    if(wipe){localStorage.removeItem(KEY);localStorage.removeItem(BK);}
+  }catch(x){}
+  try{await sb.auth.signOut({scope:'local'});}catch(x){}
+  toast('Conta excluída.');setTimeout(()=>location.reload(),1200);
+}
+$('#delStart').addEventListener('click',()=>{const open=$('#delBox').hidden;resetDel();$('#delBox').hidden=!open;$('#delStart').setAttribute('aria-expanded',String(open));if(open)$('#delPass').focus();});
+$('#delCancel').addEventListener('click',resetDel);
+$('#delBackup').addEventListener('click',exportBackup);
+$('#delBox').addEventListener('submit',deleteAccount);
 
 /* ---------- backup ---------- */
 const BK='caixa-mensal-backup-at';
@@ -2251,7 +2398,7 @@ const normFixed=a=>Array.isArray(a)?a.filter(f=>f&&typeof f.id==='string'&&!f.id
 function normSettings(o){
   o=o||{};
   return{budgets:Array.isArray(o.budgets)?o.budgets.filter(b=>b&&typeof b.cat==='string'&&b.limit>0):[],
-    cats:Array.isArray(o.cats)&&o.cats.length?o.cats.filter(c=>typeof c==='string'):null,exBudgets:!!o.exBudgets,cardLimit:+o.cardLimit>0?+o.cardLimit:0,cardClose:normDay(o.cardClose),cardDue:normDay(o.cardDue),remind:[1,3,5,7,15].indexOf(+o.remind)>=0?+o.remind:3,fixed:normFixed(o.fixed),goals:normGoals(o.goals),invs:normInvs(o.invs),plan:o.plan==='pro'?'pro':'free'};
+    cats:Array.isArray(o.cats)&&o.cats.length?o.cats.filter(c=>typeof c==='string'):null,exBudgets:!!o.exBudgets,cardLimit:+o.cardLimit>0?+o.cardLimit:0,cardClose:normDay(o.cardClose),cardDue:normDay(o.cardDue),remind:[1,3,5,7,15].indexOf(+o.remind)>=0?+o.remind:3,fixed:normFixed(o.fixed),rates:normRates(o.rates),goals:normGoals(o.goals),invs:normInvs(o.invs),plan:o.plan==='pro'?'pro':'free'};
 }
 let loadTimer=null;
 function startBackend(b){
