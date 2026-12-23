@@ -15,6 +15,8 @@ Tempo estimado: 10 minutos. Plano gratuito do Supabase.
 2. Copie todo o conteúdo do arquivo `supabase/setup.sql`, cole e clique em **Run**.
 3. Deve aparecer "Success". Pode rodar de novo sem problema.
 
+Depois, rode também `supabase/metas_conjuntas.sql` (metas em conjunto).
+
 Se o app já estava configurado antes da opção **Excluir conta**, rode o arquivo de novo: ele cria a função `delete_account` sem apagar dados.
 
 Isso cria as tabelas `tx` (lançamentos) e `settings` (metas, investimentos, limites) com segurança por linha: cada pessoa só enxerga os próprios dados.

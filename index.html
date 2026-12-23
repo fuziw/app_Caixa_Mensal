@@ -594,6 +594,20 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
         <div class="panel-head"><h2 id="goalListTitle">Minhas metas</h2><span class="quota" id="goalQuota"></span></div>
         <div id="goalList"></div>
       </section>
+      <section class="panel" id="sharedPanel" aria-labelledby="sharedTitle" hidden>
+        <div class="panel-head"><h2 id="sharedTitle">Metas em conjunto <span class="pro-tag">Pro</span></h2></div>
+        <div id="sharedList"></div>
+        <form id="sharedForm" autocomplete="off" novalidate hidden>
+          <div class="fields">
+            <div class="f f-desc"><label for="sName">Nova meta em conjunto</label><input id="sName" maxlength="40" placeholder="Ex.: Viagem a dois"></div>
+            <div class="f"><label for="sTarget">Quanto queremos juntar (R$)</label><input id="sTarget" inputmode="decimal" placeholder="10.000,00"></div>
+            <div class="f"><label for="sDue">Prazo (opcional)</label><input id="sDue" type="date"></div>
+            <div class="f f-desc"><label for="sEmail">E-mail de quem vai participar</label><input id="sEmail" type="email" inputmode="email" autocapitalize="none" spellcheck="false"></div>
+          </div>
+          <div class="err" id="sErr" role="alert"></div>
+          <div class="actions"><button class="btn primary" id="sSubmit" type="submit">Criar e convidar</button></div>
+        </form>
+      </section>
     </div>
     <aside class="col">
       <section class="panel" aria-labelledby="paceTitle">
@@ -668,6 +682,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
       <div class="plan-row" role="row"><span role="rowheader">Lançamentos, débito e crédito</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Orçamento por categoria e gráficos</span><span role="cell">Sim</span><span role="cell">Sim</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Metas</span><span role="cell">Até 2</span><span role="cell">Ilimitadas</span></div>
+      <div class="plan-row" id="planRowShared" role="row" hidden><span role="rowheader">Metas em conjunto (criar e convidar)</span><span role="cell">Não</span><span role="cell">Sim</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Investimentos</span><span role="cell">Até 3</span><span role="cell">Ilimitados</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Histórico de meses</span><span role="cell">6 meses</span><span role="cell">Completo</span></div>
       <div class="plan-row" role="row"><span role="rowheader">Categorias personalizadas</span><span role="cell">Até 3</span><span role="cell">Ilimitadas</span></div>
@@ -712,7 +727,7 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
       <p class="note">Ao sair, este aparelho volta a mostrar só os dados que estavam nele antes de você entrar.</p>
       <div class="actions"><button class="link danger" id="delStart" type="button" aria-expanded="false" aria-controls="delBox">Excluir conta</button></div>
       <form class="del-box" id="delBox" hidden novalidate>
-        <p><b>Excluir a conta é permanente.</b> Seu e-mail, lançamentos, metas, investimentos e contas fixas saem da nuvem e não dá para recuperar.</p>
+        <p><b>Excluir a conta é permanente.</b> Seu e-mail, lançamentos, metas, investimentos e contas fixas saem da nuvem e não dá para recuperar. As metas em conjunto que você criou também somem para a outra pessoa.</p>
         <button class="link" id="delBackup" type="button">Baixar um backup antes</button>
         <div class="f"><label for="delPass">Digite sua senha para confirmar</label><input id="delPass" type="password" autocomplete="current-password"></div>
         <label class="chk"><input type="checkbox" id="delLocal"><span>Apagar também os dados guardados neste aparelho</span></label>
@@ -1606,10 +1621,10 @@ function invTotals(){let inv=0,val=0,got=0;invsOf().forEach(i=>{inv+=i.invested;
 function goalTotals(){let saved=0,target=0,done=0;goalsOf().forEach(g=>{saved+=g.saved;target+=g.target;if(g.saved>=g.target)done++;});return{saved,target,done};}
 function busyIn(box){const a=document.activeElement;return !!(a&&(a.tagName==='INPUT'&&a.type!=='checkbox'||a.tagName==='SELECT')&&box.contains(a));}
 function markEnter(el,key,i){if(!seenRows.has(key)){el.classList.add('enter');el.style.setProperty('--d',Math.min(i,10));seenRows.add(key);}}
-function confirmDel(key,btn,fn){
+function confirmDel(key,btn,fn,label){
   if(confirming.has(key)){clearTimeout(confirming.get(key));confirming.delete(key);fn();return;}
-  btn.textContent='Confirmar exclusão';btn.classList.add('confirm');
-  confirming.set(key,setTimeout(()=>{confirming.delete(key);btn.textContent='Excluir';btn.classList.remove('confirm');},3500));
+  btn.textContent=label?'Confirmar':'Confirmar exclusão';btn.classList.add('confirm');
+  confirming.set(key,setTimeout(()=>{confirming.delete(key);btn.textContent=label||'Excluir';btn.classList.remove('confirm');},3500));
 }
 function saveSettingsNow(msg){
   renderSummary();renderGoals();renderInv();renderPlanUI();
@@ -1741,6 +1756,7 @@ function goalEl(g){
 }
 function renderGoals(){
   if(state.tab!=='goals')return;
+  renderShared();
   const box=$('#goalList');
   if(busyIn(box)){goalsDirty=true;return;}
   goalsDirty=false;box.textContent='';
@@ -1940,6 +1956,131 @@ $('#iDate').value=todayStr();
 $('#goalList').addEventListener('focusout',()=>{if(!goalsDirty)return;setTimeout(()=>{if(!busyIn($('#goalList')))renderGoals();},0);});
 $('#invList').addEventListener('focusout',()=>{if(!invDirty)return;setTimeout(()=>{if(!busyIn($('#invList')))renderInv();},0);});
 
+/* ---------- metas em conjunto (Pro) ---------- */
+/* o banco guarda reais; o app trabalha em centavos */
+const shared={list:null,error:false,loading:false,at:0,dirty:false,busy:false};
+const cents=v=>Math.round((+v||0)*100);
+function renderShared(){
+  const panel=$('#sharedPanel');panel.hidden=!CLOUD;
+  if(!CLOUD||state.tab!=='goals')return;
+  const logged=!!(sb&&state.account);
+  $('#sharedForm').hidden=!(logged&&isPro());
+  if(logged&&!shared.loading&&Date.now()-shared.at>15000)loadShared();
+  drawShared(logged);
+}
+async function loadShared(){
+  shared.loading=true;
+  try{
+    const r=await sb.rpc('minhas_metas_conjuntas');
+    if(r.error)throw r.error;
+    shared.list=r.data||[];shared.error=false;
+  }catch(e){shared.error=true;}
+  shared.loading=false;shared.at=Date.now();
+  if(state.tab==='goals')drawShared(true);
+}
+function drawShared(logged){
+  const box=$('#sharedList');
+  if(busyIn(box)){shared.dirty=true;return;}
+  shared.dirty=false;box.textContent='';
+  const note=t=>box.append(h('p',{class:'note',text:t}));
+  if(!logged){
+    note('Entre na sua conta para juntar dinheiro com outra pessoa ou ver um convite.');
+    box.append(h('div',{class:'actions'},h('button',{class:'btn',type:'button',text:'Entrar ou criar conta',onclick:()=>openAuth('signin')})));
+    return;
+  }
+  if(shared.error){
+    note('Não foi possível carregar as metas em conjunto.');
+    box.append(h('div',{class:'actions'},h('button',{class:'btn small',type:'button',text:'Tentar de novo',onclick:()=>loadShared()})));
+  }
+  if(!shared.list){if(!shared.error)note('Carregando…');return;}
+  shared.list.forEach(g=>box.append(g.convite?inviteEl(g):sharedEl(g)));
+  if(!isPro()){
+    note('Criar e convidar faz parte do plano Pro. Se alguém convidar você, o convite aparece aqui.');
+    box.append(h('div',{class:'actions'},h('button',{class:'btn',type:'button',text:'Ver o plano Pro',onclick:()=>openPlan(PLAN_WHY.shared)})));
+  }else if(!shared.list.length&&!shared.error)note('Crie uma meta abaixo e convide alguém pelo e-mail.');
+  flushRings();
+}
+/* executa uma ação no banco, avisa o resultado e recarrega */
+async function sharedDo(fn,msg){
+  if(shared.busy)return false;
+  shared.busy=true;let ok=false;
+  try{
+    const r=await fn();
+    if(r&&r.error)throw r.error;
+    ok=true;if(msg)toast(msg);
+  }catch(e){toast(e&&e.code==='P0001'?e.message:'Não foi possível concluir. Verifique a conexão e tente de novo.',true);}
+  shared.busy=false;
+  const a=document.activeElement;if(a&&$('#sharedList').contains(a))a.blur();
+  await loadShared();
+  return ok;
+}
+function inviteEl(g){
+  const answer=yes=>sharedDo(()=>sb.rpc('responder_convite',{p_meta:g.id,p_aceitar:yes}),yes?'Convite aceito.':'Convite recusado.');
+  return h('article',{class:'goal'},
+    h('div',{},h('div',{class:'g-name',text:g.titulo}),
+      h('div',{class:'g-meta',text:(g.parceiro||'Alguém')+' convidou você para juntar '+money(cents(g.valor_alvo))+(g.prazo?' até '+fmtDate(g.prazo):'')})),
+    h('div',{class:'g-act'},
+      h('button',{class:'btn small primary',type:'button',text:'Aceitar',onclick:()=>answer(true)}),
+      h('button',{class:'btn small',type:'button',text:'Recusar',onclick:()=>answer(false)})));
+}
+function sharedEl(g){
+  const target=cents(g.valor_alvo),total=cents(g.total),mine=cents(g.minha_parte),done=total>=target;
+  const who=g.parceiro?'Com '+g.parceiro:g.convidado?'Aguardando '+g.convidado:'Sem parceiro';
+  const amt=h('input',{class:'g-amt',inputmode:'decimal',placeholder:'Valor (R$)','aria-label':'Valor para guardar em '+g.titulo});
+  const add=()=>{
+    const v=parseBRL(amt.value);
+    if(!v||v<=0){toast('Informe um valor maior que zero.',true);amt.focus();return;}
+    sharedDo(()=>sb.from('meta_contribuicoes').insert({meta_id:g.id,valor:v/100}),money(v)+' guardados em '+g.titulo+'.');
+  };
+  amt.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add();}});
+  const undo=mine?h('button',{class:'link',type:'button',text:'Desfazer meu último aporte'}):null;
+  if(undo)undo.addEventListener('click',()=>confirmDel('su:'+g.id,undo,()=>sharedDo(async()=>{
+    const r=await sb.from('meta_contribuicoes').select('id').eq('meta_id',g.id).eq('usuario_id',state.account.uid).order('criado_em',{ascending:false}).limit(1);
+    if(r.error||!r.data.length)return r;
+    return sb.from('meta_contribuicoes').delete().eq('id',r.data[0].id);
+  },'Aporte desfeito.'),'Desfazer meu último aporte'));
+  const del=g.sou_criador?h('button',{class:'link danger',type:'button',text:'Excluir','aria-label':'Excluir meta '+g.titulo}):null;
+  if(del)del.addEventListener('click',()=>confirmDel('s:'+g.id,del,()=>sharedDo(()=>sb.from('metas').delete().eq('id',g.id),'Meta excluída.')));
+  let invite=null;
+  if(g.sou_criador&&!g.parceiro&&isPro()){
+    const mail=h('input',{class:'g-amt',type:'email',placeholder:'E-mail',autocapitalize:'none','aria-label':'E-mail para convidar para '+g.titulo});
+    mail.style.textAlign='left';
+    invite=h('div',{class:'g-act'},mail,h('button',{class:'btn small',type:'button',text:g.convidado?'Trocar convite':'Convidar',onclick:()=>{
+      const v=mail.value.trim();
+      if(!/^\S+@\S+\.\S+$/.test(v)){toast('Digite um e-mail válido.',true);mail.focus();return;}
+      sharedDo(()=>sb.rpc('convidar',{p_meta:g.id,p_email:v}),'Convite salvo.');
+    }}));
+  }
+  return h('article',{class:'goal'},
+    h('div',{class:'g-top'},ringEl('s:'+g.id,done?100:total/target*100,done),h('div',{class:'g-info'},h('div',{class:'g-name',text:g.titulo}),
+      h('div',{class:'g-meta',text:who+(g.prazo?' · prazo '+fmtDate(g.prazo):'')}))),
+    h('div',{class:'g-nums'},h('span',{},h('b',{text:money(total)}),' de '+money(target)),h('span',{class:'g-rem',text:done?'Objetivo alcançado':'Falta '+money(target-total)})),
+    h('div',{class:'g-hint',text:'Sua parte: '+money(mine)+(g.parceiro?' · da outra pessoa: '+money(total-mine):'')}),
+    h('div',{class:'g-act'},amt,h('button',{class:'btn small primary',type:'button',text:'Guardar',onclick:add}),undo,del),
+    invite);
+}
+async function submitShared(e){
+  e.preventDefault();
+  if(!sb||!state.account)return;
+  if(!isPro()){openPlan(PLAN_WHY.shared);return;}
+  const name=$('#sName').value.trim(),target=parseBRL($('#sTarget').value),due=$('#sDue').value,mail=$('#sEmail').value.trim(),err=$('#sErr'),btn=$('#sSubmit');
+  if(!name){err.textContent='Dê um nome para a meta.';$('#sName').focus();return;}
+  if(!target||target<=0){err.textContent='Informe quanto querem juntar, por exemplo 10.000,00.';$('#sTarget').focus();return;}
+  if(!/^\S+@\S+\.\S+$/.test(mail)){err.textContent='Digite um e-mail válido.';$('#sEmail').focus();return;}
+  if(mail.toLowerCase()===state.account.email.toLowerCase()){err.textContent='Use o e-mail da outra pessoa.';$('#sEmail').focus();return;}
+  err.textContent='';btn.disabled=true;
+  let id=null;
+  await sharedDo(async()=>{const r=await sb.rpc('criar_meta',{p_titulo:name,p_valor:target/100,p_prazo:due||null});id=r.data;return r;});
+  if(id){
+    ['#sName','#sTarget','#sDue','#sEmail'].forEach(q=>{$(q).value='';});
+    await sharedDo(()=>sb.rpc('convidar',{p_meta:id,p_email:mail}),'Meta criada. O convite aparece para a pessoa no app dela.');
+  }
+  btn.disabled=false;
+}
+$('#sharedForm').addEventListener('submit',submitShared);
+$('#sharedList').addEventListener('focusout',()=>{if(!shared.dirty)return;setTimeout(()=>{if(!busyIn($('#sharedList')))drawShared(true);},0);});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){shared.at=0;renderShared();}});
+
 /* ---------- plano gratuito e Pro ---------- */
 const FREE={goals:2,invs:3,months:6,cats:3};
 const PLAN_WHY={
@@ -1947,13 +2088,14 @@ const PLAN_WHY={
   invs:'Você chegou ao limite de '+FREE.invs+' investimentos do plano gratuito. O Pro libera investimentos ilimitados.',
   months:'O plano gratuito mostra os últimos '+FREE.months+' meses. O Pro libera o histórico completo. Seus lançamentos antigos continuam guardados.',
   cats:'Você chegou ao limite de '+FREE.cats+' categorias personalizadas do plano gratuito. O Pro libera categorias ilimitadas.',
-  csv:'Exportar para Excel faz parte do plano Pro. O backup do app continua grátis.'
+  csv:'Exportar para Excel faz parte do plano Pro. O backup do app continua grátis.',
+  shared:'Criar metas em conjunto faz parte do plano Pro. Quem você convidar não precisa ser Pro.'
 };
 const isPro=()=>state.settings.plan==='pro';
 const monthAllowed=ym=>isPro()||ym>=ymAdd(todayStr().slice(0,7),-(FREE.months-1));
 let planFocus=null;
 function renderPlanUI(){
-  $('#planRowCloud').hidden=!CLOUD;
+  $('#planRowCloud').hidden=!CLOUD;$('#planRowShared').hidden=!CLOUD;
   const pro=isPro(),b=$('#planBtn');
   b.textContent='';if(pro)b.textContent='Pro';else b.append(h('span',{class:'lg',text:'Plano gratuito'}),h('span',{class:'sm',text:'Grátis'}));b.classList.toggle('pro',pro);
   b.setAttribute('aria-label',pro?'Plano Pro ativo. Ver planos':'Plano gratuito. Ver o plano Pro');

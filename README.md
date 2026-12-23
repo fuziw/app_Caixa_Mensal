@@ -33,6 +33,7 @@ O app já vem com a divisão entre plano gratuito e Pro:
 | Recurso | Grátis | Pro |
 |---|---|---|
 | Metas | até 2 | ilimitadas |
+| Metas em conjunto (criar e convidar) | não | sim |
 | Investimentos | até 3 | ilimitados |
 | Histórico de meses | 6 meses | completo |
 | Categorias personalizadas | até 3 | ilimitadas |
