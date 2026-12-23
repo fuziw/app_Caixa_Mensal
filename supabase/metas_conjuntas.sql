@@ -33,19 +33,28 @@ language sql stable security definer set search_path = '' as $$
   where meta_id = p_meta and usuario_id = auth.uid()
 $$;
 
--- Ponto único do plano. Hoje lê o "modo de teste" do app;
--- quando houver cobrança, troque para a tabela de assinaturas.
-create or replace function public.eh_pro() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.settings
-                 where user_id = auth.uid() and data->>'plan' = 'pro')
-$$;
-
 -- E-mail confirmado de quem está logado
 create or replace function public.meu_email() returns text
 language sql stable security definer set search_path = '' as $$
   select lower(email) from auth.users
   where id = auth.uid() and email_confirmed_at is not null
+$$;
+
+-- Quem tem Pro. Só o dono do projeto edita (Table Editor ou SQL Editor).
+-- "ate" vazio = sem data para acabar.
+create table if not exists public.pro_liberados (
+  email      text primary key,
+  ate        date,
+  observacao text
+);
+alter table public.pro_liberados enable row level security;  -- sem políticas: o app não lê nem grava
+revoke all on public.pro_liberados from anon, authenticated;
+
+create or replace function public.eh_pro() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.pro_liberados
+                 where lower(trim(email)) = public.meu_email()
+                   and (ate is null or ate >= current_date))
 $$;
 
 create or replace function public.criar_meta(p_titulo text, p_valor numeric, p_prazo date default null)
@@ -139,5 +148,5 @@ grant select on public.meta_participantes to authenticated;
 grant select, insert, delete on public.meta_contribuicoes to authenticated;
 revoke execute on function public.status_na_meta, public.eh_pro, public.meu_email, public.criar_meta,
   public.convidar, public.responder_convite, public.minhas_metas_conjuntas from public, anon, authenticated;
-grant execute on function public.status_na_meta, public.criar_meta, public.convidar,
+grant execute on function public.eh_pro, public.status_na_meta, public.criar_meta, public.convidar,
   public.responder_convite, public.minhas_metas_conjuntas to authenticated;

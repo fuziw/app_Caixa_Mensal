@@ -41,7 +41,15 @@ O app já vem com a divisão entre plano gratuito e Pro:
 
 Os limites ficam no começo do bloco "plano gratuito e Pro" do `index.html` (constante `FREE`).
 
-A cobrança real **ainda não existe**. Hoje o botão "Ativar Pro (modo de teste)" liga o Pro neste aparelho, sem pagamento, só para experimentar. Esse modo pode ser burlado por qualquer pessoa, então antes de cobrar é preciso ligar um serviço de pagamento e guardar o plano no servidor, junto com a conta do usuário.
+A cobrança **ainda não existe**. O Pro é liberado manualmente, por e-mail, no Supabase:
+
+1. **Table Editor** > `pro_liberados` > **Insert row**.
+2. Em `email`, coloque o e-mail da conta. Em `ate`, a data em que o acesso termina (ou deixe vazio).
+3. Para tirar o acesso, apague a linha.
+
+A pessoa precisa entrar na conta; a mudança vale quando ela reabrir o app. Deixe **Confirm email** ligado no Supabase, senão alguém pode criar conta com um e-mail liberado que não é seu.
+
+As metas em conjunto são conferidas no servidor. Os outros limites (quantidade de metas, investimentos, histórico, categorias, Excel) são conferidos só no aparelho e podem ser contornados por quem souber mexer no navegador.
 
 ## Login e nuvem
 Para ativar contas e sincronização entre aparelhos, siga o `SETUP.md`.
