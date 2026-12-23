@@ -693,9 +693,8 @@ body{background-image:radial-gradient(900px 420px at 92% -6%,color-mix(in srgb,v
     <div class="plan-soon"><b>Em breve no Pro</b><span>Importação de extrato do banco, lembretes de vencimento e plano família.</span></div>
     <div class="actions">
       <button class="btn primary" id="planBuy" type="button" disabled>Assinar Pro (em breve)</button>
-      <button class="btn" id="planToggle" type="button">Ativar Pro (modo de teste)</button>
     </div>
-    <p class="note" id="planNote">A cobrança ainda não está ativa. O modo de teste serve para você experimentar o Pro neste aparelho, sem pagar.</p>
+    <p class="note" id="planNote">A assinatura ainda não está à venda. O acesso ao Pro é liberado para contas selecionadas.</p>
   </div>
 </div>
 <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
@@ -1468,7 +1467,7 @@ function setLimit(cat,cents){
   renderBudgetSafe();
   run(()=>state.backend.saveSettings(serialSettings())).catch(()=>{});
 }
-function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.cardClose>0)o.cardClose=s.cardClose;if(s.cardDue>0)o.cardDue=s.cardDue;if(s.remind!==3)o.remind=s.remind;if(s.fixed&&s.fixed.length)o.fixed=s.fixed;if(s.rates&&Object.keys(s.rates).length)o.rates=s.rates;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;if(s.plan==='pro')o.plan='pro';return o;}
+function serialSettings(){const s=state.settings;const o={budgets:s.budgets,exBudgets:!!s.exBudgets};if(s.cats)o.cats=s.cats;if(s.cardLimit>0)o.cardLimit=s.cardLimit;if(s.cardClose>0)o.cardClose=s.cardClose;if(s.cardDue>0)o.cardDue=s.cardDue;if(s.remind!==3)o.remind=s.remind;if(s.fixed&&s.fixed.length)o.fixed=s.fixed;if(s.rates&&Object.keys(s.rates).length)o.rates=s.rates;if(s.goals&&s.goals.length)o.goals=s.goals;if(s.invs&&s.invs.length)o.invs=s.invs;return o;}
 function addCategory(e){
   e.preventDefault();
   const inp=$('#newCat');const name=inp.value.trim();
@@ -2079,7 +2078,7 @@ async function submitShared(e){
 }
 $('#sharedForm').addEventListener('submit',submitShared);
 $('#sharedList').addEventListener('focusout',()=>{if(!shared.dirty)return;setTimeout(()=>{if(!busyIn($('#sharedList')))drawShared(true);},0);});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){shared.at=0;renderShared();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){shared.at=0;renderShared();loadPro();}});
 
 /* ---------- plano gratuito e Pro ---------- */
 const FREE={goals:2,invs:3,months:6,cats:3};
@@ -2091,7 +2090,25 @@ const PLAN_WHY={
   csv:'Exportar para Excel faz parte do plano Pro. O backup do app continua grátis.',
   shared:'Criar metas em conjunto faz parte do plano Pro. Quem você convidar não precisa ser Pro.'
 };
-const isPro=()=>state.settings.plan==='pro';
+const isPro=()=>state.pro===true;
+/* o plano vem do servidor (lista pro_liberados); a cópia no aparelho serve para abrir sem internet */
+const proKey=uid=>'caixa-pro-'+uid;
+function setPro(v){
+  if(v===isPro())return;
+  state.pro=v;
+  if(!monthAllowed(state.month))state.month=todayStr().slice(0,7);
+  renderAll();renderPlanUI();
+}
+async function loadPro(){
+  if(!sb||!state.account)return;
+  const uid=state.account.uid;
+  try{
+    const r=await sb.rpc('eh_pro');
+    if(r.error)return;
+    try{localStorage.setItem(proKey(uid),r.data===true?'1':'0');}catch(e){}
+    setPro(r.data===true);
+  }catch(e){}
+}
 const monthAllowed=ym=>isPro()||ym>=ymAdd(todayStr().slice(0,7),-(FREE.months-1));
 let planFocus=null;
 function renderPlanUI(){
@@ -2101,7 +2118,6 @@ function renderPlanUI(){
   b.setAttribute('aria-label',pro?'Plano Pro ativo. Ver planos':'Plano gratuito. Ver o plano Pro');
   $('#goalQuota').textContent=pro?'':'Grátis: até '+FREE.goals+' metas ('+goalsOf().length+' em uso)';
   $('#invQuota').textContent=pro?'':'Grátis: até '+FREE.invs+' investimentos ('+invsOf().length+' em uso)';
-  $('#planToggle').textContent=pro?'Voltar ao plano gratuito':'Ativar Pro (modo de teste)';
   $('#planBuy').textContent=pro?'Pro ativo':'Assinar Pro (em breve)';
 }
 function openPlan(reason){
@@ -2115,12 +2131,6 @@ function closePlan(){
   $('#planModal').hidden=true;document.body.style.overflow='';
   if(planFocus&&planFocus.focus){try{planFocus.focus({preventScroll:true});}catch(e){}}
   planFocus=null;
-}
-function setPlan(p){
-  state.settings=Object.assign({},state.settings,{plan:p});
-  if(!monthAllowed(state.month)){state.month=todayStr().slice(0,7);renderAll();}
-  closePlan();
-  saveSettingsNow(p==='pro'?'Pro ativado em modo de teste.':'Você voltou ao plano gratuito.');
 }
 function saveBlob(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
@@ -2141,7 +2151,6 @@ function exportCsv(){
 $('#planBtn').addEventListener('click',()=>openPlan(''));
 $('#planClose').addEventListener('click',closePlan);
 $('#planModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closePlan();});
-$('#planToggle').addEventListener('click',()=>setPlan(isPro()?'free':'pro'));
 $('#bkCsv').addEventListener('click',()=>{if(!isPro()){openPlan(PLAN_WHY.csv);return;}exportCsv();});
 document.addEventListener('keydown',e=>{
   const m=[$('#authModal'),$('#planModal')].find(x=>x&&!x.hidden);if(!m)return;
@@ -2450,7 +2459,9 @@ async function bootCloud(){
   state.account={uid:session.user.id,email:session.user.email||''};
   await maybeMigrate(state.account.uid);
   refreshAcct();
+  try{state.pro=localStorage.getItem(proKey(state.account.uid))==='1';}catch(e){}
   startBackend(supabaseBackend(sb,state.account.uid));
+  renderPlanUI();loadPro();
   if(pendingToast){const msg=pendingToast;pendingToast='';setTimeout(()=>toast(msg),600);}
 }
 $('#acctBtn').addEventListener('click',()=>openAuth(state.account?'account':'signin'));
@@ -2480,7 +2491,7 @@ async function deleteAccount(e){
   }catch(x){err.textContent=authText(x);btn.disabled=false;return;}
   state.account=null; /* evita que o aviso de saída recarregue antes da limpeza */
   try{
-    localStorage.removeItem('caixa-cloud-cache-'+uid);localStorage.removeItem(migFlag(uid));
+    localStorage.removeItem('caixa-cloud-cache-'+uid);localStorage.removeItem(migFlag(uid));localStorage.removeItem(proKey(uid));
     if(wipe){localStorage.removeItem(KEY);localStorage.removeItem(BK);}
   }catch(x){}
   try{await sb.auth.signOut({scope:'local'});}catch(x){}
